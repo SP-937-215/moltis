@@ -152,6 +152,12 @@ impl LiveSessionService {
                     .set_mode_id(&new_key, parent.mode_id.as_deref())
                     .await;
             }
+            if parent.reasoning_effort.is_some() {
+                let _ = self
+                    .metadata
+                    .set_reasoning_effort(&new_key, parent.reasoning_effort.as_deref())
+                    .await;
+            }
             let _ = self
                 .metadata
                 .set_agent_id(&new_key, Some(&parent_agent))

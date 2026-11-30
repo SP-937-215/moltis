@@ -79,6 +79,7 @@ fn is_channel_control_command_name(cmd: &str) -> bool {
             | "deny"
             | "agent"
             | "help"
+            | "reasoning"
             | "sh"
             | "peek"
             | "stop"

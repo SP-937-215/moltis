@@ -253,17 +253,22 @@ impl OpenAiProvider {
     /// are clamped to the nearest supported value.
     pub(crate) fn reasoning_effort_str(&self) -> Option<&'static str> {
         use moltis_agents::model::ReasoningEffort;
+        // An omitted effort on Qwen3.8 Flash Next is xhigh in the Spark
+        // template. Send medium unless the caller already chose a level.
+        let effort = self
+            .reasoning_effort
+            .or_else(|| crate::model_id::implicit_reasoning_effort(&self.model));
         match self.capabilities.reasoning_effort_policy {
             ReasoningEffortPolicy::Unsupported => None,
-            ReasoningEffortPolicy::DeepSeek => self.reasoning_effort.map(|e| match e {
+            ReasoningEffortPolicy::DeepSeek => effort.map(|e| match e {
                 ReasoningEffort::Minimal
                 | ReasoningEffort::Low
                 | ReasoningEffort::Medium
                 | ReasoningEffort::High => "high",
                 ReasoningEffort::ExtraHigh | ReasoningEffort::Max => "max",
             }),
-            ReasoningEffortPolicy::KimiMax => self.reasoning_effort.map(|_| "max"),
-            ReasoningEffortPolicy::OpenAi => self.reasoning_effort.map(|e| match e {
+            ReasoningEffortPolicy::KimiMax => effort.map(|_| "max"),
+            ReasoningEffortPolicy::OpenAi => effort.map(|e| match e {
                 ReasoningEffort::Minimal => {
                     tracing::debug!(
                         model = %self.model,
@@ -633,6 +638,36 @@ pub(crate) fn apply_openai_chat_tool_choice(
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use {super::*, moltis_agents::model::ReasoningEffort, std::sync::Arc};
+
+    #[test]
+    fn qwen_flash_next_sends_medium_when_effort_is_omitted() {
+        let provider = OpenAiProvider::new(
+            secrecy::Secret::new("test-key".to_string()),
+            "custom-spark::qwen3.8-flash-next".to_string(),
+            "http://spark-3704.home.arpa:8000/v1".to_string(),
+        );
+        let mut body = serde_json::json!({});
+        provider.apply_reasoning_effort_chat(&mut body);
+        assert_eq!(body["reasoning_effort"], "medium");
+
+        let mut chosen = provider;
+        chosen.reasoning_effort = Some(ReasoningEffort::High);
+        let mut body = serde_json::json!({});
+        chosen.apply_reasoning_effort_chat(&mut body);
+        assert_eq!(body["reasoning_effort"], "high");
+    }
+
+    #[test]
+    fn other_models_still_omit_reasoning_effort_when_unset() {
+        let provider = OpenAiProvider::new(
+            secrecy::Secret::new("test-key".to_string()),
+            "gpt-4o".to_string(),
+            "https://api.openai.com/v1".to_string(),
+        );
+        let mut body = serde_json::json!({});
+        provider.apply_reasoning_effort_chat(&mut body);
+        assert!(body.get("reasoning_effort").is_none());
+    }
 
     #[test]
     fn nearai_does_not_accept_reasoning_effort_suffixes() {

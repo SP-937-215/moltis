@@ -209,6 +209,12 @@ pub struct SessionEntry {
     pub agent_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode_id: Option<String>,
+    /// Per-chat reasoning override (`low`, `medium`, `high`, ...).
+    ///
+    /// Channel pins resend the model id without a suffix, so the effort
+    /// cannot live only on the model id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -306,6 +312,7 @@ impl SessionMetadata {
                 preview: None,
                 agent_id: None,
                 mode_id: None,
+                reasoning_effort: None,
                 node_id: None,
                 external_agent_kind: None,
                 external_session_id: None,
@@ -421,6 +428,15 @@ impl SessionMetadata {
         }
     }
 
+    /// Set or clear the per-chat reasoning override.
+    pub fn set_reasoning_effort(&mut self, key: &str, reasoning_effort: Option<String>) {
+        if let Some(entry) = self.entries.get_mut(key) {
+            entry.reasoning_effort = reasoning_effort;
+            entry.updated_at = now_ms();
+            entry.version += 1;
+        }
+    }
+
     /// Assign (or unassign) a session to a remote node.
     pub fn set_node_id(&mut self, key: &str, node_id: Option<String>) {
         if let Some(entry) = self.entries.get_mut(key) {
@@ -503,6 +519,7 @@ struct SessionRow {
     preview: Option<String>,
     agent_id: Option<String>,
     mode_id: Option<String>,
+    reasoning_effort: Option<String>,
     node_id: Option<String>,
     external_agent_kind: Option<String>,
     external_session_id: Option<String>,
@@ -533,6 +550,7 @@ impl From<SessionRow> for SessionEntry {
             preview: r.preview,
             agent_id: r.agent_id,
             mode_id: r.mode_id,
+            reasoning_effort: r.reasoning_effort,
             node_id: r.node_id,
             external_agent_kind: r
                 .external_agent_kind
@@ -604,6 +622,7 @@ impl SqliteSessionMetadata {
                 preview             TEXT,
                 agent_id            TEXT,
                 mode_id             TEXT,
+                reasoning_effort    TEXT,
                 node_id             TEXT,
                 external_agent_kind TEXT,
                 external_session_id TEXT,
@@ -952,6 +971,27 @@ impl SqliteSessionMetadata {
             "UPDATE sessions SET mode_id = ?, updated_at = ?, version = version + 1 WHERE key = ?",
         )
         .bind(mode_id)
+        .bind(now)
+        .bind(key)
+        .execute(&self.pool)
+        .await?;
+        self.emit(crate::session_events::SessionEvent::Patched {
+            session_key: key.to_string(),
+        });
+        Ok(())
+    }
+
+    /// Set or clear the per-chat reasoning override.
+    pub async fn set_reasoning_effort(
+        &self,
+        key: &str,
+        reasoning_effort: Option<&str>,
+    ) -> Result<()> {
+        let now = now_ms() as i64;
+        sqlx::query(
+            "UPDATE sessions SET reasoning_effort = ?, updated_at = ?, version = version + 1 WHERE key = ?",
+        )
+        .bind(reasoning_effort)
         .bind(now)
         .bind(key)
         .execute(&self.pool)

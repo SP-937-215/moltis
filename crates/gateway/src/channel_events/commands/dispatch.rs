@@ -150,6 +150,9 @@ pub(in crate::channel_events) async fn dispatch_command(
         "model" => {
             control_handlers::handle_model(state, session_metadata, &session_key, args).await
         },
+        "reasoning" => {
+            super::reasoning::handle_reasoning(state, session_metadata, &session_key, args).await
+        },
         "sandbox" => {
             control_handlers::handle_sandbox(state, session_metadata, &session_key, args).await
         },
@@ -203,6 +206,7 @@ mod tests {
             "agent",
             "mode",
             "model",
+            "reasoning",
             "sandbox",
             "sh",
             "stop",

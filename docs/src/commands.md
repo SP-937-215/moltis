@@ -40,6 +40,7 @@ Available in web UI, all channels, and via the `sessions.fork` RPC. See
 | `/agent [N]` | Switch session agent — **operator DMs only on channels** |
 | `/mode [N\|name\|none]` | Switch session mode |
 | `/model [N]` | Switch provider/model |
+| `/reasoning [level]` | Set reasoning effort for this chat |
 | `/sandbox [on\|off\|image N]` | Toggle sandbox and choose image — **operator DMs only on channels** |
 | `/sh [on\|off]` | Enter command mode (passthrough to shell) — **operator DMs only on channels** |
 | `/stop` | Abort the current running agent |
@@ -48,7 +49,7 @@ Available in web UI, all channels, and via the `sessions.fork` RPC. See
 
 ```admonish warning title="Some commands are restricted on channels"
 Commands scoped to the current conversation — `/help`, `/new`, `/clear`,
-`/compact`, `/title`, `/fork`, `/stop`, `/model`, `/mode`, `/fast` — are open to
+`/compact`, `/title`, `/fork`, `/stop`, `/model`, `/mode`, `/fast`, `/reasoning` — are open to
 any sender who clears the channel's access gate.
 
 Commands that reach the host, act on the owner's behalf, or read state outside
@@ -59,6 +60,19 @@ configure it. Non-operators can still chat normally.
 Shared-room, unknown-topology, and guest turns receive no tools or owner-private
 context. `/sh` and other privileged commands are also denied there. See
 [Channels → Operators](channels.md#operators-privileged-senders).
+```
+
+### /reasoning
+
+Set how hard the current chat thinks. Telegram topics are separate chats, so
+the level stays in that topic until you change it. Qwen on Spark defaults to
+`medium`. `high`, `xhigh`, and `max` are the slow path.
+
+```
+/reasoning          # show the current level
+/reasoning high     # stay on high
+/reasoning medium   # back to medium
+/reasoning default  # clear the override
 ```
 
 ## Quick Actions

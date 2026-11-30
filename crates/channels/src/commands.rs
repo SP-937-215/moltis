@@ -78,7 +78,7 @@ impl CommandDef {
             | "new" | "clear" | "compact" | "title" | "fork" | "stop"
             // Which model/mode answers in this chat. Reversible, and bounded by
             // the account's own provider configuration.
-            | "model" | "mode" | "fast" => CommandPrivilege::Public,
+            | "model" | "mode" | "fast" | "reasoning" => CommandPrivilege::Public,
             // Lists this bot's own inbox folder and host pipeline log. The
             // bots' document chats are groups or topics, so a direct-only
             // gate would refuse the operator where the documents arrive.
@@ -208,6 +208,16 @@ pub fn all_commands() -> &'static [CommandDef] {
             arg: Some(CommandArg {
                 name: "model",
                 description: "Model name or provider:model",
+                choices: &[],
+                required: false,
+            }),
+        },
+        CommandDef {
+            name: "reasoning",
+            description: "Set reasoning effort for this chat",
+            arg: Some(CommandArg {
+                name: "level",
+                description: "low, medium, high, or default",
                 choices: &[],
                 required: false,
             }),
@@ -380,7 +390,17 @@ mod tests {
     #[test]
     fn only_reviewed_commands_are_public() {
         const PUBLIC: &[&str] = &[
-            "help", "new", "clear", "compact", "title", "fork", "stop", "model", "mode", "fast",
+            "help",
+            "new",
+            "clear",
+            "compact",
+            "title",
+            "fork",
+            "stop",
+            "model",
+            "mode",
+            "fast",
+            "reasoning",
         ];
         // Operator in any chat: reads only this bot's own inbox folder.
         const OPERATOR: &[&str] = &["inbox"];
@@ -512,6 +532,7 @@ mod tests {
             "agent",
             "mode",
             "model",
+            "reasoning",
             "sandbox",
             "sh",
             "stop",

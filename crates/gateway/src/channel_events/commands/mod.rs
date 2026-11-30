@@ -1,13 +1,14 @@
 mod attachments;
 mod control_handlers;
 mod dispatch;
+pub(in crate::channel_events) mod formatting;
 mod inbox;
 #[cfg(test)]
 mod inbox_tests;
-pub(in crate::channel_events) mod formatting;
 mod location;
 mod media;
 mod quick_actions;
+pub(in crate::channel_events) mod reasoning;
 mod session_handlers;
 
 // Re-export everything that `channel_events.rs` uses via `commands::*`.

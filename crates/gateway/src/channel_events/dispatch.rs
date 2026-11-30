@@ -234,7 +234,19 @@ pub(in crate::channel_events) async fn dispatch_to_chat(
         // If neither exists, assign the first registered model so the session
         // behaves the same as the web UI (which always sends an explicit model).
         if let Some(ref model) = meta.model {
-            params["model"] = serde_json::json!(model);
+            let stored_effort = if let Some(ref sm) = state.services.session_metadata {
+                sm.get(&session_key)
+                    .await
+                    .and_then(|entry| entry.reasoning_effort)
+            } else {
+                None
+            };
+            params["model"] = serde_json::json!(
+                commands::reasoning::channel_model_with_session_effort(
+                    model,
+                    stored_effort.as_deref(),
+                )
+            );
 
             // Notify the user which model was assigned from the channel config
             // on the first message of a new session (no model set yet).

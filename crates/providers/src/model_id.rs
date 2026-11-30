@@ -83,6 +83,36 @@ pub(crate) fn configured_model_for_provider(model_id: &str) -> &str {
     raw_model_id(model_id)
 }
 
+/// Effort to send when the caller did not set one.
+///
+/// Spark's Qwen3.8 Flash Next chat template treats a missing
+/// `reasoning_effort` as xhigh. An explicit suffix is left alone so a
+/// session override still wins.
+#[must_use]
+pub fn implicit_reasoning_effort(model_id: &str) -> Option<moltis_agents::model::ReasoningEffort> {
+    if split_reasoning_suffix(model_id).1.is_some() {
+        return None;
+    }
+    if capability_model_id(model_id) == "qwen3.8-flash-next" {
+        Some(moltis_agents::model::ReasoningEffort::Medium)
+    } else {
+        None
+    }
+}
+
+/// Append a session reasoning override to a channel-pinned model id.
+///
+/// The channel pin is resent on every message without a suffix. The stored
+/// effort is the wire name (`high`), not the `@reasoning-high` tag.
+#[must_use]
+pub fn model_id_with_reasoning(model_id: &str, effort: Option<&str>) -> String {
+    let (base, _) = split_reasoning_suffix(model_id);
+    match effort.map(str::trim).filter(|effort| !effort.is_empty()) {
+        Some(effort) => format!("{base}@reasoning-{effort}"),
+        None => base.to_string(),
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
@@ -128,6 +158,45 @@ mod tests {
                 effort
             );
         }
+    }
+
+    #[test]
+    fn qwen_flash_next_defaults_to_medium_unless_the_caller_set_an_effort() {
+        use moltis_agents::model::ReasoningEffort;
+        assert_eq!(
+            implicit_reasoning_effort("qwen3.8-flash-next"),
+            Some(ReasoningEffort::Medium)
+        );
+        assert_eq!(
+            implicit_reasoning_effort("custom-spark::qwen3.8-flash-next"),
+            Some(ReasoningEffort::Medium)
+        );
+        assert_eq!(
+            implicit_reasoning_effort("qwen3.8-flash-next@reasoning-high"),
+            None
+        );
+        assert_eq!(implicit_reasoning_effort("gpt-4o"), None);
+        assert_eq!(implicit_reasoning_effort("grok-4.7"), None);
+    }
+
+    #[test]
+    fn session_effort_is_appended_after_the_channel_pin() {
+        assert_eq!(
+            model_id_with_reasoning("qwen3.8-flash-next", Some("high")),
+            "qwen3.8-flash-next@reasoning-high"
+        );
+        assert_eq!(
+            model_id_with_reasoning("qwen3.8-flash-next@reasoning-medium", Some("high")),
+            "qwen3.8-flash-next@reasoning-high"
+        );
+        assert_eq!(
+            model_id_with_reasoning("qwen3.8-flash-next", None),
+            "qwen3.8-flash-next"
+        );
+        assert_eq!(
+            model_id_with_reasoning("qwen3.8-flash-next", Some("  ")),
+            "qwen3.8-flash-next"
+        );
     }
 
     #[test]

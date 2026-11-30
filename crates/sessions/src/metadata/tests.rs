@@ -957,6 +957,46 @@ async fn test_sqlite_mode_id() {
 }
 
 #[tokio::test]
+async fn test_sqlite_reasoning_effort_roundtrip() {
+    let pool = sqlite_pool().await;
+    let meta = SqliteSessionMetadata::new(pool);
+
+    meta.upsert("telegram:personal:-100:21", None)
+        .await
+        .unwrap();
+    assert!(
+        meta.get("telegram:personal:-100:21")
+            .await
+            .unwrap()
+            .reasoning_effort
+            .is_none()
+    );
+
+    meta.set_reasoning_effort("telegram:personal:-100:21", Some("high"))
+        .await
+        .unwrap();
+    assert_eq!(
+        meta.get("telegram:personal:-100:21")
+            .await
+            .unwrap()
+            .reasoning_effort
+            .as_deref(),
+        Some("high")
+    );
+
+    meta.set_reasoning_effort("telegram:personal:-100:21", None)
+        .await
+        .unwrap();
+    assert!(
+        meta.get("telegram:personal:-100:21")
+            .await
+            .unwrap()
+            .reasoning_effort
+            .is_none()
+    );
+}
+
+#[tokio::test]
 async fn test_sqlite_list_by_agent_id() {
     let pool = sqlite_pool().await;
     let meta = SqliteSessionMetadata::new(pool);
