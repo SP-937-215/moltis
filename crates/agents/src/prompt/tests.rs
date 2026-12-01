@@ -1472,5 +1472,7 @@ fn documents_save_guidance_names_the_mount_and_rejects_a_shortened_path() {
     assert!(text.contains("`/srv/moltis/quentin/data/files/home`"));
     assert!(text.contains("not the mount"));
     assert!(text.contains("`/tmp` is scratch"));
+    assert!(text.contains("mcp__excel__"));
+    assert!(text.contains("Do not write a Python script"));
     assert!(!text.contains("`/srv/moltis/quentin/data/files/home/`"));
 }

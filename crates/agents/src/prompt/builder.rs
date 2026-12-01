@@ -352,11 +352,10 @@ fn append_documentation_section(
 /// Where to create files. Included even when workspace files are withheld,
 /// because a shared chat still has to save documents on the mount.
 #[must_use]
-#[must_use]
 pub fn documents_save_guidance(root: &str) -> String {
     let root = root.trim().trim_end_matches('/');
     format!(
-        "## Documents\n\nCreate and save user files only under `{root}`. That directory is the documents mount. Do not shorten it to a `files` directory or `~/files`; those paths are not the mount and the write is rejected. `/tmp` is scratch and is not saved. If you build a file in `/tmp`, copy the finished file under `{root}`, inside an existing PARA folder, not at a PARA root.\n\n"
+        "## Documents\n\nCreate and save user files only under `{root}`. That directory is the documents mount. Do not shorten it to a `files` directory or `~/files`; those paths are not the mount and the write is rejected. `/tmp` is scratch and is not saved. If you build a file in `/tmp`, copy the finished file under `{root}`, inside an existing PARA folder, not at a PARA root.\n\nFor any .xlsx, .xlsm, .xltx, or .xltm file, use the excel MCP tools (names starting with `mcp__excel__`). Pass a path under `{root}`. Do not write a Python script, openpyxl, or a shell heredoc to create or edit a spreadsheet unless those tools are absent from this turn.\n\n"
     )
 }
 
