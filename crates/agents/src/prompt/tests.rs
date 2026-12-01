@@ -5,9 +5,10 @@ use {
         model::{ContentPart, UserContent},
         prompt::{
             ModelFamily, PromptBuildLimits, PromptHostRuntimeContext, PromptRuntimeContext,
-            PromptSandboxRuntimeContext, build_system_prompt, build_system_prompt_minimal_runtime,
-            build_system_prompt_with_session_runtime,
+            PromptSandboxRuntimeContext, append_documents_save_guidance, build_system_prompt,
+            build_system_prompt_minimal_runtime, build_system_prompt_with_session_runtime,
             build_system_prompt_with_session_runtime_details, documents_save_guidance,
+            fact_grounding_guidance,
             formatting::{
                 format_compact_tool_schema, format_moltis_runtime_line, tool_call_guidance,
             },
@@ -1475,4 +1476,21 @@ fn documents_save_guidance_names_the_mount_and_rejects_a_shortened_path() {
     assert!(text.contains("mcp__excel__"));
     assert!(text.contains("Do not write a Python script"));
     assert!(!text.contains("`/srv/moltis/quentin/data/files/home/`"));
+}
+
+#[test]
+fn fact_grounding_guidance_rejects_the_models_own_earlier_statements() {
+    let text = fact_grounding_guidance();
+    assert!(text.contains("user messages, tool results, and entries retrieved from memory files"));
+    assert!(text.contains("Do not treat your own previous statements as established truth"));
+    assert!(text.contains("memory_search"));
+    assert!(text.contains("memory_get"));
+    assert!(text.contains("Do not invent it"));
+}
+
+#[test]
+fn shared_turn_guidance_includes_facts_even_without_a_documents_root() {
+    let text = append_documents_save_guidance("prompt".into(), None);
+    assert!(text.contains("## Facts"));
+    assert!(!text.contains("## Documents"));
 }

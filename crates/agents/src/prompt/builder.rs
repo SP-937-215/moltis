@@ -359,13 +359,21 @@ pub fn documents_save_guidance(root: &str) -> String {
     )
 }
 
+/// Fact rules for every tool turn, including a shared chat that withholds
+/// `TOOLS.md` and `MEMORY.md`. The model otherwise treats its own earlier
+/// replies as the user's life.
+#[must_use]
+pub fn fact_grounding_guidance() -> &'static str {
+    "## Facts\n\nTreat only user messages, tool results, and entries retrieved from memory files as verified facts.\nDo not treat your own previous statements as established truth unless the user confirmed them or a tool or source backed them.\nWhen answering about user-specific data (holdings, locations, numbers, names), use `memory_search`, `memory_get`, or read the ground-truth file. Do not prefer the conversation history.\nIf a fact is not in those sources, say it is unknown. Do not invent it.\n\n"
+}
+
 #[must_use]
 pub fn append_documents_save_guidance(prompt: String, root: Option<&str>) -> String {
-    let Some(root) = root.map(str::trim).filter(|root| !root.is_empty()) else {
-        return prompt;
-    };
     let mut prompt = prompt;
-    prompt.push_str(&documents_save_guidance(root));
+    if let Some(root) = root.map(str::trim).filter(|root| !root.is_empty()) {
+        prompt.push_str(&documents_save_guidance(root));
+    }
+    prompt.push_str(fact_grounding_guidance());
     prompt
 }
 
