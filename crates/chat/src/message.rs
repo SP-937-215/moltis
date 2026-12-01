@@ -35,13 +35,8 @@ pub(crate) fn format_user_documents_context(documents: &[UserDocument]) -> Optio
          Do not move or rename it again and do not call memory_save. \
          Use markitdown or tesseract when the text is not already inline. \
          The inbox folder is 0.Inbox. Do not recreate an unnumbered inbox folder. \
-         Rename the 0.Inbox copy to yyyymmdd-short_doc_name plus the original extension. \
-         Use a date stated in the document. For a statement, use the last day of the statement period, not a later printed statement or issue date: \
-         a statement for 1-30 Sep 2023 dated 3 Oct 2023 is 20230930, and any year folder uses that year. \
-         If no date is stated, use today's date in Asia/Hong_Kong. \
-         short_doc_name is a few lowercase words separated by underscores, taken from the content. \
+         Before choosing a path, read AGENTS.md at the root of the home that contains 0.Inbox, and AGENTS.md in the destination folder if that file exists. The path and the filename come from those files. \
          Put it in one subject subfolder of 1.Projects, 2.Areas, 3.Resources, or 4.Archives. Never leave it at the root of those folders. \
-         If the chosen area has a *filing-convention*.md, follow its naming and layout. \
          A CV, job application, or compensation note goes in 2.Areas/career, not a project. \
          Reuse finance, admin, home, health, or career under 2.Areas, and food under 3.Resources, when one fits. \
          Delete the 0.Inbox copy after the PARA copy exists. Do not recreate the inbox copy. \
@@ -409,7 +404,9 @@ mod tests {
             b"synthetic test document"
         );
         assert!(context.contains(&format!("local_path: {local_path}")));
-        assert!(context.contains("yyyymmdd-short_doc_name"));
+        assert!(context.contains("AGENTS.md"));
+        assert!(!context.contains("filing-convention"));
+        assert!(!context.contains("yyyymmdd-short_doc_name"));
         assert!(context.contains("0.Inbox"));
         assert!(context.contains("2.Areas/career"));
         assert!(context.contains("Delete the 0.Inbox copy"));
@@ -436,9 +433,9 @@ mod tests {
 
         let context = format_user_documents_context(&documents).unwrap();
 
-        assert!(context.contains("last day of the statement period"));
-        assert!(context.contains("20230930"));
-        assert!(context.contains("filing-convention"));
+        assert!(context.contains("AGENTS.md in the destination folder if that file exists"));
+        assert!(!context.contains("filing-convention"));
+        assert!(!context.contains("20230930"));
         assert!(context.contains("already filed"));
         assert!(context.contains("Do not move or rename it again"));
         assert!(context.contains("30 minutes"));
