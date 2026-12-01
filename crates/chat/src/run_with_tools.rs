@@ -299,6 +299,13 @@ pub(crate) async fn run_with_tools(
         .prompt
     };
 
+    // Shared chats withhold TOOLS.md, so the documents mount has to be in the
+    // prompt itself. Otherwise the model invents a shorter path and the write fails.
+    let system_prompt = moltis_agents::prompt::append_documents_save_guidance(
+        system_prompt,
+        persona.config.tools.fs.workspace_root.as_deref(),
+    );
+
     // Layer 1: instruct the LLM to write speech-friendly output when voice is active.
     let system_prompt = apply_voice_reply_suffix(system_prompt, desired_reply_medium);
 

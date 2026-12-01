@@ -194,6 +194,7 @@ fn test_check_restricted_host_path_blocks_etc_passwd() {
     assert!(result.is_err(), "must block /etc/passwd");
     let msg = result.unwrap_err().to_string();
     assert!(msg.contains("outside the allowed directories"));
+    assert!(msg.contains(&moltis_config::data_dir().display().to_string()));
 }
 
 #[test]

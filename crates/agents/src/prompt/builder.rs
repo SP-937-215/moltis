@@ -349,6 +349,27 @@ fn append_documentation_section(
     }
 }
 
+/// Where to create files. Included even when workspace files are withheld,
+/// because a shared chat still has to save documents on the mount.
+#[must_use]
+#[must_use]
+pub fn documents_save_guidance(root: &str) -> String {
+    let root = root.trim().trim_end_matches('/');
+    format!(
+        "## Documents\n\nCreate and save user files only under `{root}`. That directory is the documents mount. Do not shorten it to a `files` directory or `~/files`; those paths are not the mount and the write is rejected. `/tmp` is scratch and is not saved. If you build a file in `/tmp`, copy the finished file under `{root}`, inside an existing PARA folder, not at a PARA root.\n\n"
+    )
+}
+
+#[must_use]
+pub fn append_documents_save_guidance(prompt: String, root: Option<&str>) -> String {
+    let Some(root) = root.map(str::trim).filter(|root| !root.is_empty()) else {
+        return prompt;
+    };
+    let mut prompt = prompt;
+    prompt.push_str(&documents_save_guidance(root));
+    prompt
+}
+
 fn append_identity_and_user_sections(
     prompt: &mut String,
     identity: Option<&AgentIdentity>,

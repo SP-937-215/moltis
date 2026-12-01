@@ -928,7 +928,10 @@ impl ChatService for LiveChatService {
 
         let truncated = prompt_build.metadata.truncated();
         let workspace_files = prompt_build.metadata.workspace_files.clone();
-        let system_prompt = prompt_build.prompt;
+        let system_prompt = moltis_agents::prompt::append_documents_save_guidance(
+            prompt_build.prompt,
+            persona.config.tools.fs.workspace_root.as_deref(),
+        );
         let char_count = system_prompt.len();
 
         Ok(serde_json::json!({
@@ -1068,7 +1071,10 @@ impl ChatService for LiveChatService {
 
         let truncated = prompt_build.metadata.truncated();
         let workspace_files = prompt_build.metadata.workspace_files.clone();
-        let system_prompt = prompt_build.prompt;
+        let system_prompt = moltis_agents::prompt::append_documents_save_guidance(
+            prompt_build.prompt,
+            persona.config.tools.fs.workspace_root.as_deref(),
+        );
         let system_prompt_chars = system_prompt.len();
 
         // Keep raw assistant outputs (including provider/model/token metadata)

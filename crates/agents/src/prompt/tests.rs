@@ -7,7 +7,7 @@ use {
             ModelFamily, PromptBuildLimits, PromptHostRuntimeContext, PromptRuntimeContext,
             PromptSandboxRuntimeContext, build_system_prompt, build_system_prompt_minimal_runtime,
             build_system_prompt_with_session_runtime,
-            build_system_prompt_with_session_runtime_details,
+            build_system_prompt_with_session_runtime_details, documents_save_guidance,
             formatting::{
                 format_compact_tool_schema, format_moltis_runtime_line, tool_call_guidance,
             },
@@ -1464,4 +1464,13 @@ fn test_prepend_datetime_falls_back_to_today() {
         },
         _ => panic!("expected Text variant"),
     }
+}
+
+#[test]
+fn documents_save_guidance_names_the_mount_and_rejects_a_shortened_path() {
+    let text = documents_save_guidance("/srv/moltis/quentin/data/files/home/");
+    assert!(text.contains("`/srv/moltis/quentin/data/files/home`"));
+    assert!(text.contains("not the mount"));
+    assert!(text.contains("`/tmp` is scratch"));
+    assert!(!text.contains("`/srv/moltis/quentin/data/files/home/`"));
 }

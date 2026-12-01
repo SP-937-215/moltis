@@ -382,9 +382,11 @@ pub(crate) fn check_restricted_host_path(path: &str) -> Result<()> {
 
     Err(Error::message(format!(
         "restricted-host sandbox: path '{}' is outside the allowed directories \
-         (Moltis data directory and /tmp). Install a container runtime \
+         (data directory {} and /tmp). Save user files under that data directory's \
+         files/home mount, not a shortened path. Install a container runtime \
          (Docker, Podman, or Apple Container) for full filesystem isolation.",
-        path
+        path,
+        data_dir.display()
     )))
 }
 
