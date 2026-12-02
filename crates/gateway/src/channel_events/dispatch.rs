@@ -200,7 +200,8 @@ pub(in crate::channel_events) async fn dispatch_to_chat(
         // narrowing that guard would have silently opened this one.
         if !trusted_channel_turn {
             if sender_role.is_operator() && is_shared_channel_target(&reply_to) {
-                apply_operator_group_file_tools(&mut params);
+                let group_memory = resolve_group_memory(state, &reply_to.account_id).await;
+                apply_operator_group_file_tools(&mut params, group_memory);
             } else {
                 apply_untrusted_channel_context_with(
                     &mut params,
@@ -241,12 +242,11 @@ pub(in crate::channel_events) async fn dispatch_to_chat(
             } else {
                 None
             };
-            params["model"] = serde_json::json!(
-                commands::reasoning::channel_model_with_session_effort(
+            params["model"] =
+                serde_json::json!(commands::reasoning::channel_model_with_session_effort(
                     model,
                     stored_effort.as_deref(),
-                )
-            );
+                ));
 
             // Notify the user which model was assigned from the channel config
             // on the first message of a new session (no model set yet).

@@ -70,6 +70,15 @@ pub trait ChannelConfigView: Send + Sync + std::fmt::Debug {
         UntrustedTools::default()
     }
 
+    /// Whether an operator in a group topic should receive this account's
+    /// memory. Default false: a shared room does not get owner memory.
+    /// Turn it on only when the group is that account's private filing
+    /// cabinet. Replies can quote the memory, so anyone who can read the
+    /// group can see those facts.
+    fn group_memory(&self) -> bool {
+        false
+    }
+
     /// DM access policy.
     fn dm_policy(&self) -> DmPolicy;
 

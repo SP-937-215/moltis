@@ -234,7 +234,13 @@ run commands on your machine. That is a separate list:
 [channels.telegram.my-bot]
 allowlist = ["owner-id"]        # who may DM the bot
 operators = ["owner-id"]        # who may use privileged access in proven DMs
+group_memory = false            # true: operator turns in a group topic get this account's memory
 ```
+
+`group_memory` is off by default. A group topic does not receive `MEMORY.md`,
+the profile, or the memory tools, because anyone who can read the room can read
+the reply. Turn it on only when that group is the account's own filing cabinet.
+An operator's topic then gets that account's memory. A guest turn still does not.
 
 ```admonish warning title="Upgrading: privileged commands are off until you set `operators`"
 Earlier versions treated the DM `allowlist` as the privileged list, so anyone

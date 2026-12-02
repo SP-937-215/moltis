@@ -127,6 +127,12 @@ pub struct TelegramAccountConfig {
     /// When false (default), responses are sent as standalone messages.
     pub reply_to_message: bool,
 
+    /// Inject this account's memory into operator turns in a group topic.
+    /// Off by default. Anyone who can read the group can see replies that
+    /// quote that memory.
+    #[serde(default)]
+    pub group_memory: bool,
+
     /// Per-channel model/provider overrides (chat_id -> override).
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub channel_overrides: HashMap<String, ChannelOverride>,
@@ -154,7 +160,7 @@ pub struct RedactedConfig<'a>(pub &'a TelegramAccountConfig);
 impl Serialize for RedactedConfig<'_> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let c = self.0;
-        let mut count = 17; // always-present fields
+        let mut count = 18; // always-present fields
         count += c.model.is_some() as usize;
         count += c.model_provider.is_some() as usize;
         count += c.agent_id.is_some() as usize;
@@ -187,6 +193,7 @@ impl Serialize for RedactedConfig<'_> {
         s.serialize_field("otp_self_approval", &c.otp_self_approval)?;
         s.serialize_field("otp_cooldown_secs", &c.otp_cooldown_secs)?;
         s.serialize_field("reply_to_message", &c.reply_to_message)?;
+        s.serialize_field("group_memory", &c.group_memory)?;
         if !c.channel_overrides.is_empty() {
             s.serialize_field("channel_overrides", &c.channel_overrides)?;
         }
@@ -216,6 +223,10 @@ impl ChannelConfigView for TelegramAccountConfig {
 
     fn untrusted_tools(&self) -> UntrustedTools {
         self.untrusted_tools
+    }
+
+    fn group_memory(&self) -> bool {
+        self.group_memory
     }
 
     fn dm_policy(&self) -> DmPolicy {
@@ -298,6 +309,7 @@ impl Default for TelegramAccountConfig {
             otp_self_approval: true,
             otp_cooldown_secs: 300,
             reply_to_message: false,
+            group_memory: false,
             channel_overrides: HashMap::new(),
             user_overrides: HashMap::new(),
         }
@@ -317,6 +329,7 @@ mod tests {
         assert_eq!(cfg.dm_policy, DmPolicy::Allowlist);
         assert_eq!(cfg.group_policy, GroupPolicy::Open);
         assert_eq!(cfg.mention_mode, MentionMode::Mention);
+        assert!(!cfg.group_memory);
         assert_eq!(cfg.stream_mode, StreamMode::EditInPlace);
         assert_eq!(cfg.edit_throttle_ms, 2000);
         assert!(!cfg.stream_notify_on_complete);
@@ -343,6 +356,7 @@ mod tests {
         assert_eq!(cfg.stream_min_initial_chars, 42);
         assert_eq!(cfg.stream_progress_max_chars, 1234);
         assert_eq!(cfg.allowlist, vec!["user1", "user2"]);
+        assert!(!cfg.group_memory);
         // defaults for unspecified fields
         assert_eq!(cfg.group_policy, GroupPolicy::Open);
         assert_eq!(cfg.untrusted_tools(), UntrustedTools::DenyAll);

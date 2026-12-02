@@ -329,7 +329,7 @@ fn each_axis_is_lifted_on_its_own() {
     assert!(both.get("_tool_policy").is_none());
     assert_eq!(
         both["_private_context"], false,
-        "owner-private context is never configurable for a channel turn"
+        "an untrusted turn never receives owner memory, even if a group opt-in exists"
     );
 
     let mut audience_only = serde_json::json!({});
@@ -360,7 +360,7 @@ fn each_axis_is_lifted_on_its_own() {
 fn operator_group_turn_can_move_files_but_not_start_processes() {
     let mut params = serde_json::json!({ "_private_context": true });
 
-    apply_operator_group_file_tools(&mut params);
+    apply_operator_group_file_tools(&mut params, false);
 
     assert!(params.get("_tool_audience").is_none());
     assert_eq!(
@@ -368,6 +368,19 @@ fn operator_group_turn_can_move_files_but_not_start_processes() {
         serde_json::json!(["process", "sandbox_packages"])
     );
     assert_eq!(params["_private_context"], false);
+}
+
+#[test]
+fn operator_group_memory_opt_in_keeps_the_tool_ceiling() {
+    let mut params = serde_json::json!({ "_private_context": false });
+
+    apply_operator_group_file_tools(&mut params, true);
+
+    assert_eq!(params["_private_context"], true);
+    assert_eq!(
+        params["_tool_policy"]["deny"],
+        serde_json::json!(["process", "sandbox_packages"])
+    );
 }
 
 #[test]

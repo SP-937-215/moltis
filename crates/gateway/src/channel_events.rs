@@ -172,6 +172,18 @@ async fn resolve_untrusted_ceiling(
     (config.untrusted_audience(), config.untrusted_tools())
 }
 
+/// Whether this account's group topics should receive its memory. A missing
+/// registry or an unknown account stays closed.
+async fn resolve_group_memory(state: &Arc<GatewayState>, account_id: &str) -> bool {
+    let Some(ref registry) = state.services.channel_registry else {
+        return false;
+    };
+    let Some(config) = registry.account_config(account_id).await else {
+        return false;
+    };
+    config.group_memory()
+}
+
 /// Apply the fail-closed context used for every untrusted channel turn.
 ///
 /// The audience ceiling excludes trusted tools, while the deny-all name policy
@@ -209,12 +221,16 @@ fn apply_untrusted_channel_context_with(
 ///
 /// The audience stays trusted so Read, Write, and MCP converters are visible.
 /// `exec` stays available so the operator can move a filed document. `process`
-/// and package installs stay denied. Private owner context stays out of the room.
-pub(in crate::channel_events) fn apply_operator_group_file_tools(params: &mut serde_json::Value) {
+/// and package installs stay denied. Owner memory stays out unless the account
+/// opted in with `group_memory`.
+pub(in crate::channel_events) fn apply_operator_group_file_tools(
+    params: &mut serde_json::Value,
+    group_memory: bool,
+) {
     params["_tool_policy"] = serde_json::json!({
         "deny": ["process", "sandbox_packages"]
     });
-    params["_private_context"] = serde_json::json!(false);
+    params["_private_context"] = serde_json::json!(group_memory);
 }
 
 /// Unknown chat kinds are treated as shared. Only channel types that can prove
