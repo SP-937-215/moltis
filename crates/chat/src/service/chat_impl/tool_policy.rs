@@ -57,13 +57,34 @@ pub(crate) fn apply_untrusted_request_context(params: &mut Value) {
 
 /// Downgrade a privileged channel turn before delayed replay, when its sender's
 /// authorization may no longer be valid.
+///
+/// An operator group turn already carries a tool ceiling. Replacing that
+/// ceiling with deny-all makes a document that arrived while the previous
+/// turn was still running unable to file. A direct chat has no ceiling, so
+/// it still cannot keep the full tool set across the delay.
 #[must_use]
 pub(crate) fn downgrade_queued_channel_request(params: &mut Value, private_context: bool) -> bool {
     if !private_context || !params.get("channel").is_some_and(Value::is_object) {
         return false;
     }
+    if has_operator_group_tool_ceiling(params) {
+        return false;
+    }
     apply_untrusted_request_context(params);
     true
+}
+
+fn has_operator_group_tool_ceiling(params: &Value) -> bool {
+    let Some(deny) = params
+        .get("_tool_policy")
+        .and_then(|policy| policy.get("deny"))
+        .and_then(Value::as_array)
+    else {
+        return false;
+    };
+    let mut names: Vec<&str> = deny.iter().filter_map(Value::as_str).collect();
+    names.sort_unstable();
+    names == ["process", "sandbox_packages"]
 }
 
 /// Resolve the tool registry for one run, applying its audience ceiling and
@@ -286,6 +307,23 @@ mod tests {
             &mut serde_json::json!({}),
             true
         ));
+    }
+
+    #[test]
+    fn queued_operator_group_turn_keeps_its_file_tools() {
+        let mut params = serde_json::json!({
+            "channel": {"sender_id": "owner"},
+            "_private_context": true,
+            "_tool_policy": {"deny": ["sandbox_packages", "process"]},
+        });
+
+        assert!(!downgrade_queued_channel_request(&mut params, true));
+        assert_eq!(params["_private_context"], true);
+        assert!(params.get("_tool_audience").is_none());
+        assert_eq!(
+            params["_tool_policy"]["deny"],
+            serde_json::json!(["sandbox_packages", "process"])
+        );
     }
 
     #[tokio::test]
