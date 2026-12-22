@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Moltis gateway image on Pegasus and push to GHCR.
+# Build the Moltis gateway image on the CI MicroVM and push to GHCR.
 set -euo pipefail
 
 IMAGE_REPO="${IMAGE_REPO:-ghcr.io/sp-937-215/moltis}"
@@ -22,7 +22,7 @@ echo "Building ${IMAGE_REPO} from commit ${SHA12} (branch=${BRANCH_RAW:-unknown}
 echo "Docker:"
 docker version
 
-# Prefer linux/amd64 for typical TrueNAS SCALE hosts. Override with PLATFORM=.
+# Prefer linux/amd64. The NAS is NixOS on x86_64. Override with PLATFORM=.
 PLATFORM="${PLATFORM:-linux/amd64}"
 
 # Bake the upstream date version so the in-app update banner (releases.json
@@ -50,7 +50,8 @@ elif [[ -f /root/.docker/config.json ]] || [[ -f "${HOME}/.docker/config.json" ]
   echo "Using existing Docker registry credentials"
 else
   echo "ERROR: no GHCR credentials."
-  echo "On Pegasus run once: docker login ghcr.io -u SP-937-215"
+  echo "The CI guest has no docker CLI. Recreate /root/.docker/config.json from the docker:27-cli image."
+  echo "Do not use podman login; it writes a different file."
   echo "Or set Woodpecker secrets GHCR_USERNAME + GHCR_TOKEN (write:packages)."
   exit 1
 fi
@@ -64,4 +65,4 @@ echo "Published:"
 echo "  ${IMAGE_REPO}:${TAG_FORK}"
 echo "  ${IMAGE_REPO}:${TAG_BRANCH}"
 echo "  ${IMAGE_REPO}:${TAG_SHA}"
-echo "TrueNAS Custom App → Image repository: ${IMAGE_REPO}  Tag: ${TAG_FORK}"
+echo "NAS pulls ${IMAGE_REPO}:${TAG_FORK} (pull_policy=never; restart podman-moltis after pull)"

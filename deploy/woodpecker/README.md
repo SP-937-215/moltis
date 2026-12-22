@@ -1,17 +1,20 @@
-# Woodpecker → GHCR → TrueNAS (Moltis fork)
+# Woodpecker → GHCR → NAS (Moltis fork)
 
-Public CI: **https://ci.qod.name** (Pegasus + Pangolin Newt)
+CI: **https://ci.tailf1f2aa.ts.net** (NAS MicroVM, Tailscale-only).
+`ci.qod.name` is the retired Pangolin name. Do not use it.
 
-## One-time Woodpecker repo setup
+## Repo settings
 
-1. Open https://ci.qod.name → enable **SP-937-215/moltis**
-2. Repo **Settings**:
-   - **Trusted** (needed for `/var/run/docker.sock`)
-   - Events: **push** + **manual**
-3. GHCR auth (same as TMS — **no per-repo secrets required**):
-   - On Pegasus host once: `docker login ghcr.io -u SP-937-215`
-   - Pipeline mounts `~/.docker/config.json`
-   - Only add `GHCR_USERNAME` / `GHCR_TOKEN` secrets if you later wire `from_secret` again
+Enabled on https://ci.tailf1f2aa.ts.net as **SP-937-215/moltis**:
+
+- Trusted volumes (the pipeline mounts the Podman socket and the GHCR config)
+- Timeout 120 minutes
+- Events: **push** + **manual**
+
+GHCR auth is the guest file `/root/.docker/config.json`. The guest has no
+`docker` CLI. Do not replace that file with `podman login`. If it is ever
+missing, recreate it from the `docker:27-cli` image. Optional fallback:
+Woodpecker secrets `GHCR_USERNAME` / `GHCR_TOKEN` (`write:packages`).
 
 ## Pipeline
 
@@ -20,39 +23,18 @@ Root [`.woodpecker.yml`](../../.woodpecker.yml) runs on:
 - push to `fix/aud-2026-001-remediation` or `main`
 - manual runs
 
-It builds the repo `Dockerfile` as `linux/amd64` with
-`MOLTIS_VERSION=20260913.02` (override via env) so the in-app update banner
-stays quiet, and pushes:
+It builds the repo `Dockerfile` as `linux/amd64` and pushes:
 
 | Tag | Meaning |
 |-----|---------|
-| `ghcr.io/sp-937-215/moltis:fork` | stable pointer for TrueNAS |
+| `ghcr.io/sp-937-215/moltis:fork` | pointer the NAS pulls |
 | `ghcr.io/sp-937-215/moltis:<branch>` | branch tip |
 | `ghcr.io/sp-937-215/moltis:<sha12>` | immutable build |
 
-## TrueNAS Custom App
+The step image is `docker:27-cli` with `/var/run/docker.sock` mounted. On the
+guest that socket is Podman's. There is no `docker` CLI on the guest itself.
 
-- **Image repository:** `ghcr.io/sp-937-215/moltis`
-- **Image tag:** `fork`
-- If the package is private: Sign in to GHCR with a PAT (`read:packages`)
-- Persist:
-  - `/home/moltis/.config/moltis`
-  - `/home/moltis/.moltis`
-- Suggested env for NAS/LAN:
-  - `MOLTIS_TRUST_DOCKER_NETWORK=1`
-  - and/or config `[auth] disabled = true` for single-user local
-- Ports: `13131` (UI), optionally `13132`, `1455`
-- Optional: mount Docker sock if you want container sandboxes
-- Runtime image includes `jq` (restricted-host PATH is `/usr/local/bin:/usr/bin:/bin`). Do not enable Docker sandbox just to get CLI tools — the default package list is huge.
+## NAS
 
-## First login after deploy
-
-```bash
-moltis auth login --provider xai-oauth
-```
-
-Then select `grok-4.6`.
-
-## Manual trigger
-
-Woodpecker UI → **moltis** → Manual pipeline on `fix/aud-2026-001-remediation`.
+The running container is Podman `moltis` (`hosts/nas/nixos/containers.nix` in
+`~/Infra`). Pull `:fork`, then `sudo systemctl restart podman-moltis`.

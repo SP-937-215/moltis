@@ -59,7 +59,7 @@ RUN rustup target add wasm32-wasip2 && \
 
 # Fork CI gate: the crates this fork changes. ci-publish.sh builds this
 # target first, so a failing test never reaches the image. The cache mounts
-# keep the debug build incremental across CI runs on Pegasus.
+# keep the debug build incremental across CI runs.
 FROM base AS test
 RUN --mount=type=cache,target=/build/target-test \
     --mount=type=cache,target=/usr/local/cargo/registry \

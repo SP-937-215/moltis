@@ -1,14 +1,13 @@
-# Woodpecker CI on Pegasus — build/push fork image to GHCR for TrueNAS.
+# Woodpecker CI on the NAS CI MicroVM (v3.20.1). GitHub remains the forge.
 #
-# Flow: docker build (host sock) → push ghcr.io/sp-937-215/moltis
-# Public CI: https://ci.qod.name
+# Flow: docker build via the Podman socket → push ghcr.io/sp-937-215/moltis
+# UI: https://ci.tailf1f2aa.ts.net (tailnet only)
+# Webhooks: https://ci.tailf1f2aa.ts.net:10000/api/hook
+# ci.qod.name and Pegasus are dead. Do not point hooks there.
 #
-# Repo settings in Woodpecker:
-#   - Trusted + Trusted Volumes (docker.sock + ~/.docker/config.json)
-#   - Events: push + manual
-# GHCR auth (same as TMS):
-#   host `docker login ghcr.io -u SP-937-215` → ~/.docker/config.json mounted below
-# Optional later: add GHCR_USERNAME/GHCR_TOKEN secrets and wire from_secret if needed
+# Repo: trusted volumes (docker.sock + /root/.docker/config.json). Timeout 120 min.
+# The guest has no docker CLI. GHCR auth is /root/.docker/config.json.
+# Do not use podman login; it writes a different file.
 
 when:
   - event: push
@@ -26,7 +25,7 @@ steps:
     image: *docker_image
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /home/quentin/.docker/config.json:/root/.docker/config.json:ro
+      - /root/.docker/config.json:/root/.docker/config.json:ro
     environment:
       IMAGE_REPO: *image_repo
     commands:
