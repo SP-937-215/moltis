@@ -33,7 +33,12 @@ MOLTIS_VERSION="${MOLTIS_VERSION:-20260913.02}"
 echo "Running fork tests (Dockerfile target: test)..."
 docker build --platform "${PLATFORM}" -f Dockerfile --target test .
 
+# The guest's default Buildx builder is the docker-container driver: Podman has
+# no classic builder, so `docker build -t` only names the image inside BuildKit.
+# --load imports those tags into the engine. Without it, `docker push` fails
+# with "image not known" even though the build succeeded.
 docker build \
+  --load \
   --platform "${PLATFORM}" \
   -f Dockerfile \
   --build-arg "MOLTIS_VERSION=${MOLTIS_VERSION}" \
