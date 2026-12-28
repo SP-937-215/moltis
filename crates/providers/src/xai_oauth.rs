@@ -327,11 +327,13 @@ impl LlmProvider for XaiOauthProvider {
 
         let message = &resp["choices"][0]["message"];
         let text = message["content"].as_str().map(|s| s.to_string());
+        let reasoning = message["reasoning_content"].as_str().map(str::to_owned);
         let tool_calls = parse_tool_calls(message);
         let usage = parse_openai_compat_usage_from_payload(&resp).unwrap_or_default();
 
         Ok(CompletionResponse {
             text,
+            reasoning,
             tool_calls,
             usage,
         })
