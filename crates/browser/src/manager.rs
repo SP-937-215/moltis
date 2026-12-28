@@ -1030,6 +1030,7 @@ mod tests {
                 timeout_ms: 5_000,
                 sandbox: Some(false),
                 browser: None,
+                chat_session_key: None,
             })
             .await;
         assert!(!resp.success, "loopback navigation must fail");
