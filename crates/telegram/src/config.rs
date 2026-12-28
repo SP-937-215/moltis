@@ -79,17 +79,6 @@ pub struct TelegramAccountConfig {
     /// Group/chat ID allowlist.
     pub group_allowlist: Vec<String>,
 
-    /// Tool audience ceiling outside an operator direct chat. Default `public`
-    /// keeps shell, file, and MCP tools hidden in groups.
-    #[serde(default)]
-    pub untrusted_audience: UntrustedAudience,
-
-    /// Name policy outside an operator direct chat. Default `deny_all` hides
-    /// even public tools such as web search. `policy` leaves the normal layers
-    /// in charge.
-    #[serde(default)]
-    pub untrusted_tools: UntrustedTools,
-
     /// How streaming responses are delivered.
     pub stream_mode: StreamMode,
 
@@ -231,14 +220,6 @@ impl ChannelConfigView for TelegramAccountConfig {
         &self.group_allowlist
     }
 
-    fn untrusted_audience(&self) -> UntrustedAudience {
-        self.untrusted_audience
-    }
-
-    fn untrusted_tools(&self) -> UntrustedTools {
-        self.untrusted_tools
-    }
-
     fn group_memory(&self) -> bool {
         self.group_memory
     }
@@ -312,8 +293,6 @@ impl Default for TelegramAccountConfig {
             untrusted_audience: UntrustedAudience::default(),
             untrusted_tools: UntrustedTools::default(),
             group_allowlist: Vec::new(),
-            untrusted_audience: UntrustedAudience::default(),
-            untrusted_tools: UntrustedTools::default(),
             stream_mode: StreamMode::default(),
             edit_throttle_ms: 2000,
             stream_notify_on_complete: false,
