@@ -73,11 +73,27 @@ list. It is included by default.
 ## Attachments
 
 Inbound attachments are fetched from the signal-cli daemon with the
-`getAttachment` JSON-RPC method and saved to the session's media directory, so
-the agent can read them like Telegram or WhatsApp documents. The filename is
-sanitized, the MIME type is normalized, and files over 20 MiB are skipped with
-a note in the message. The signal-cli daemon must not be started with
+`getAttachment` JSON-RPC method. The daemon must not be started with
 `--ignore-attachments`, because `getAttachment` only returns attachments the
 daemon has already downloaded.
+
+- Documents are saved to the session's media directory and handed to the agent
+  like Telegram or WhatsApp documents. Filenames are sanitized before storage
+  and clipped before appearing in prompt notes; MIME types are normalized.
+- Images are optimized and sent to the model as multimodal image attachments.
+  If optimization fails, the file falls back to document handling.
+- Voice notes and other audio are saved to session media and transcribed when
+  STT is configured. Without STT, the message gets a note that transcription is
+  unavailable.
+- Files over 20 MiB are skipped with a note in the message. The limit is
+  enforced while streaming the RPC response, not after buffering. At most 10
+  attachments per message are processed; extras are skipped with a note.
+- `text/x-signal-plain` fragments are ignored: Signal splits long messages
+  into a body plus that fragment, and signal-cli restores the body in
+  `dataMessage.message`.
+- View-once messages are ignored and never downloaded.
+
+Each Signal event is handled independently so an attachment download does not
+block the SSE stream, and in-flight downloads stop when the account stops.
 
 Outbound media still uses the text fallback and does not upload files yet.
