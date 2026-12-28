@@ -37,6 +37,17 @@ docker build --platform "${PLATFORM}" -f Dockerfile --target test .
 # no classic builder, so `docker build -t` only names the image inside BuildKit.
 # --load imports those tags into the engine. Without it, `docker push` fails
 # with "image not known" even though the build succeeded.
+TAGS=("${IMAGE_REPO}:${TAG_SHA}" "${IMAGE_REPO}:${TAG_BRANCH}")
+if [[ "${BRANCH_RAW}" == "main" ]]; then
+  TAGS+=("${IMAGE_REPO}:${TAG_FORK}")
+else
+  echo "Non-main branch (${BRANCH_RAW:-unknown}): not tagging ${IMAGE_REPO}:${TAG_FORK}"
+fi
+TAG_ARGS=()
+for tag in "${TAGS[@]}"; do
+  TAG_ARGS+=(-t "$tag")
+done
+
 docker build \
   --load \
   --platform "${PLATFORM}" \
@@ -44,9 +55,7 @@ docker build \
   --build-arg "MOLTIS_VERSION=${MOLTIS_VERSION}" \
   --label "org.opencontainers.image.revision=${COMMIT_SHA}" \
   --label "org.opencontainers.image.version=${MOLTIS_VERSION}" \
-  -t "${IMAGE_REPO}:${TAG_SHA}" \
-  -t "${IMAGE_REPO}:${TAG_BRANCH}" \
-  -t "${IMAGE_REPO}:${TAG_FORK}" \
+  "${TAG_ARGS[@]}" \
   .
 
 if [[ -n "${GHCR_TOKEN:-}" && -n "${GHCR_USERNAME:-}" ]]; then
@@ -62,12 +71,12 @@ else
 fi
 
 echo "Pushing to GHCR..."
-docker push "${IMAGE_REPO}:${TAG_SHA}"
-docker push "${IMAGE_REPO}:${TAG_BRANCH}"
-docker push "${IMAGE_REPO}:${TAG_FORK}"
+for tag in "${TAGS[@]}"; do
+  docker push "$tag"
+done
 
 echo "Published:"
-echo "  ${IMAGE_REPO}:${TAG_FORK}"
-echo "  ${IMAGE_REPO}:${TAG_BRANCH}"
-echo "  ${IMAGE_REPO}:${TAG_SHA}"
+for tag in "${TAGS[@]}"; do
+  echo "  ${tag}"
+done
 echo "NAS pulls ${IMAGE_REPO}:${TAG_FORK} (pull_policy=never; restart podman-moltis after pull)"

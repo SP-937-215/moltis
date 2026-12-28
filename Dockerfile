@@ -22,6 +22,7 @@ RUN NIGHTLY="$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-
 
 # Copy manifests first for better caching
 COPY Cargo.toml Cargo.lock ./
+COPY .cargo ./.cargo
 COPY crates ./crates
 COPY apps/courier ./apps/courier
 COPY scripts ./scripts
@@ -64,7 +65,9 @@ FROM base AS test
 RUN --mount=type=cache,target=/build/target-test \
     --mount=type=cache,target=/usr/local/cargo/registry \
     cargo test --target-dir /build/target-test --lib \
-      -p moltis-chat -p moltis-channels -p moltis-telegram -p moltis-config \
+      -p moltis-auth -p moltis-browser -p moltis-chat -p moltis-channels \
+      -p moltis-client -p moltis-config -p moltis-cron -p moltis-providers \
+      -p moltis-sessions -p moltis-telegram \
  && cargo test --target-dir /build/target-test --lib -p moltis-gateway channel_events
 
 FROM base AS builder
