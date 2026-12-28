@@ -54,10 +54,38 @@ use super::{
     *,
 };
 
+enum Admission {
+    QueueIfBusy,
+    Immediate,
+    Isolated(Box<dyn moltis_agents::tool_registry::AgentTool>),
+}
+
+impl LiveChatService {
+    /// A server-authorized capability lives for one turn. Never serialize it
+    /// into request parameters, store it in an overlay or replay it from a queue.
+    #[tracing::instrument(skip_all)]
+    pub async fn send_with_isolated_tool(
+        &self,
+        session: &str,
+        connection: &str,
+        message: &str,
+        tool: Box<dyn moltis_agents::tool_registry::AgentTool>,
+    ) -> ServiceResult {
+        if session.trim().is_empty() || connection.is_empty() || message.trim().is_empty() {
+            return Err("missing session, connection or message".into());
+        }
+        let params = serde_json::json!({
+            "_session_key": session, "_conn_id": connection, "message": message,
+        });
+        self.send_impl(params, None, Admission::Isolated(tool))
+            .await
+    }
+}
+
 #[async_trait]
 impl ChatService for LiveChatService {
     async fn send(&self, params: Value) -> ServiceResult {
-        self.send_impl(params, None, true).await
+        self.send_impl(params, None, Admission::QueueIfBusy).await
     }
 
     async fn send_sync(&self, params: Value) -> ServiceResult {
@@ -74,7 +102,9 @@ impl ChatService for LiveChatService {
                 .map_err(ServiceError::message)?;
         }
         let (completion_tx, completion_rx) = oneshot::channel();
-        let started = self.send_impl(params, Some(completion_tx), false).await?;
+        let started = self
+            .send_impl(params, Some(completion_tx), Admission::Immediate)
+            .await?;
         if started.get("queued").and_then(Value::as_bool) == Some(true) {
             return Err("session already has an active turn".into());
         }
@@ -575,19 +605,8 @@ impl ChatService for LiveChatService {
             "projectId": session_entry.as_ref().and_then(|e| e.project_id.as_deref()),
         });
 
-        // Project info & context files
-        let conn_id = params
-            .get("_conn_id")
-            .and_then(|v| v.as_str())
-            .map(String::from);
-        let project_id = if let Some(cid) = conn_id.as_deref() {
-            self.state.active_project_id(cid).await
-        } else {
-            None
-        };
-        let project_id =
-            project_id.or_else(|| session_entry.as_ref().and_then(|e| e.project_id.clone()));
-
+        // Read the binding from the session even if another client moved it.
+        let project_id = session_entry.as_ref().and_then(|e| e.project_id.clone());
         let project_info = if let Some(pid) = project_id {
             match self
                 .state
@@ -806,11 +825,6 @@ impl ChatService for LiveChatService {
     async fn raw_prompt(&self, params: Value) -> ServiceResult {
         let session_key = self.resolve_session_key_from_params(&params).await;
 
-        let conn_id = params
-            .get("_conn_id")
-            .and_then(|v| v.as_str())
-            .map(String::from);
-
         // Resolve provider.
         let history = self
             .session_store
@@ -845,9 +859,7 @@ impl ChatService for LiveChatService {
         apply_request_runtime_context(&mut runtime_context.host, &params);
 
         // Resolve project context plus optional command-generated context.
-        let (project_context, working_dir) = self
-            .resolve_turn_context(&session_key, conn_id.as_deref())
-            .await;
+        let (project_context, working_dir) = self.resolve_turn_context(&session_key).await;
         runtime_context.host.working_dir = working_dir
             .as_ref()
             .map(|directory| directory.display().to_string());
@@ -952,11 +964,6 @@ impl ChatService for LiveChatService {
     async fn full_context(&self, params: Value) -> ServiceResult {
         let session_key = self.resolve_session_key_from_params(&params).await;
 
-        let conn_id = params
-            .get("_conn_id")
-            .and_then(|v| v.as_str())
-            .map(String::from);
-
         // Resolve provider.
         let history = self
             .session_store
@@ -991,9 +998,7 @@ impl ChatService for LiveChatService {
         apply_request_runtime_context(&mut runtime_context.host, &params);
 
         // Resolve project context plus optional command-generated context.
-        let (project_context, working_dir) = self
-            .resolve_turn_context(&session_key, conn_id.as_deref())
-            .await;
+        let (project_context, working_dir) = self.resolve_turn_context(&session_key).await;
         runtime_context.host.working_dir = working_dir
             .as_ref()
             .map(|directory| directory.display().to_string());

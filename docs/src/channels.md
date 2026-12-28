@@ -70,6 +70,18 @@ Channels can be configured in two places:
 
 The web UI does not write channel settings back into `moltis.toml`. It includes an advanced JSON config editor so channel-specific settings remain reachable even when a dedicated form field has not been added yet.
 
+Teams checks the app ID and password fields before stopping a running account.
+For edits that require a restart, Moltis tries to restore the previous live
+account from its saved configuration if startup or saving fails. If recovery
+also fails, the error reports both failures. Check the saved credentials and
+channel status before trying again.
+
+Use **Edit** to change a saved account. Adding a duplicate account ID for the
+same channel leaves its credentials unchanged. Sender approvals and revocations
+take effect only after the gateway saves the change. If the gateway stops an
+account but cannot delete its saved configuration, retry removal before
+restarting the gateway to prevent the account from starting again.
+
 The channel picker itself is controlled by `[channels].offered` in
 `moltis.toml`. If you edit that list by hand, reload the page so the web UI
 re-reads the current picker options.
@@ -86,6 +98,11 @@ E2EE keys from an access token alone. See [Matrix](./matrix.md) for the full
 setup, ownership, verification, and troubleshooting flow.
 
 `moltis.toml` and the web UI are both loaded at startup. If the same `(channel_type, account_id)` exists in both, the `moltis.toml` entry wins.
+
+Editing a running file-configured account or changing its sender access saves
+the full updated account, including credentials, to the channel database.
+The gateway leaves the file untouched. To keep those changes after a restart,
+update the matching file entry or remove it to use the saved database account.
 
 Manual file configuration looks like this:
 
@@ -297,11 +314,19 @@ turns may use the full configured tool set. Unknown chat kinds fail closed as
 shared.
 
 ```admonish note title="Conservative DM detection"
-Discord, Microsoft Teams, and Matrix chat IDs do not encode whether the
-conversation is direct, and that topology is not yet carried into the gateway.
-Those integrations currently fail closed as shared even for actual DMs, so use
-the authenticated web UI or a supported proven-direct channel for privileged
-work. Normal tool-free chat still works.
+Microsoft Teams chat IDs do not encode whether the conversation is direct, and
+that topology is not yet carried into the gateway. Teams currently fails closed
+as shared even for actual DMs, so use the authenticated web UI or a supported
+proven-direct channel for privileged work. Normal tool-free chat still works.
+
+Discord and Matrix chat IDs do not encode it either, so their adapters forward
+it:
+- **Discord**: a message without a guild (bots cannot join group DMs), or an
+  interaction whose context is the bot's own DM, is direct. Every guild channel
+  and thread, and any interaction outside the bot's DM, stays shared.
+- **Matrix**: a 1:1 room with `room.is_direct() == Ok(true)` and at most two
+  active/joined members is direct. Group rooms, rooms where `is_direct()` fails,
+  and rooms with a third member stay shared.
 
 Phone calls are also treated as shared, for a different reason: the only
 identifier a call carries is the caller number, and caller ID is trivially
@@ -310,7 +335,8 @@ telephony never grants privileged access no matter what `operators` contains.
 
 Chat kinds are matched as an **allowlist of shapes known to be one-to-one**
 (Telegram positive chat IDs, Slack `D…` conversations, WhatsApp
-`@s.whatsapp.net` and `@lid` JIDs, Signal non-`group:` identifiers, Nostr DMs).
+`@s.whatsapp.net` and `@lid` JIDs, Signal non-`group:` identifiers, Nostr DMs,
+and Discord/Matrix 1:1 DMs as reported by their adapters).
 An ID whose form is not recognised is shared.
 ```
 

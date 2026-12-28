@@ -35,7 +35,6 @@ use moltis_gateway::{
     update_check::{UPDATE_CHECK_INTERVAL, fetch_update_availability, resolve_releases_url},
 };
 
-#[cfg(feature = "ngrok")]
 #[cfg(test)]
 use moltis_gateway::methods::MethodRegistry;
 
@@ -54,14 +53,20 @@ mod builder;
 mod cloudflare_tunnel;
 mod gateway;
 mod handlers;
+mod heartbeat_sync;
+mod launch;
 mod middleware;
 #[cfg(feature = "netbird")]
 mod netbird;
 mod ngrok;
 mod runtime;
+mod sheprd;
+mod sheprd_wire;
+mod shutdown;
 #[cfg(feature = "slack")]
 mod slack_callbacks;
 mod types;
+mod webhook_ingest;
 
 // ── Re-exports ───────────────────────────────────────────────────────────────
 //
@@ -70,6 +75,7 @@ mod types;
 pub use {
     builder::{build_gateway_app, build_gateway_base, finalize_gateway_app},
     gateway::prepare_gateway,
+    launch::{LaunchOptions, StartupStatus},
     runtime::{prepare_httpd_embedded, start_gateway},
     types::*,
 };
@@ -84,6 +90,8 @@ use ngrok::NgrokActiveTunnel;
 pub use ngrok::{NgrokController, NgrokRuntimeStatus};
 
 pub use handlers::is_same_origin;
+#[cfg(feature = "graphql")]
+pub(crate) use handlers::websocket_origin_host;
 
 // Bring submodule internals into scope so that `handlers.rs` and `runtime.rs`
 // (which use `use super::*;`) can access peer-module items via glob import.

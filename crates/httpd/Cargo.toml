@@ -49,6 +49,7 @@ rustls                = { optional = true, workspace = true }
 secrecy               = { workspace = true }
 serde                 = { workspace = true }
 serde_json            = { workspace = true }
+subtle                = { workspace = true }
 sysinfo               = { workspace = true }
 tempfile              = { workspace = true }
 thiserror             = { workspace = true }
@@ -63,6 +64,7 @@ url                   = { workspace = true }
 urlencoding           = { workspace = true }
 uuid                  = { workspace = true }
 webauthn-rs           = { features = ["danger-allow-state-serialisation"], workspace = true }
+webbrowser            = { workspace = true }
 
 [features]
 cloudflare-tunnel = []
@@ -117,9 +119,10 @@ voice = ["moltis-gateway/voice"]
 web-ui = ["moltis-gateway/web-ui"]
 
 [dev-dependencies]
+moltis-client               = { workspace = true }
 moltis-code-index.workspace = true
 moltis-providers            = { workspace = true }
-moltis-web                  = { workspace = true }
+moltis-web                  = { features = ["cloudflare-tunnel", "netbird", "ngrok", "tailscale"], workspace = true }
 serial_test                 = { workspace = true }
 sqlx                        = { workspace = true }
 tower                       = { workspace = true }

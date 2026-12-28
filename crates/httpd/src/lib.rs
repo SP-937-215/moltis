@@ -15,9 +15,11 @@ pub mod env_routes;
 pub mod error;
 pub mod files_routes;
 pub mod login_guard;
+pub mod relay;
 pub mod request_throttle;
 pub mod server;
 pub mod ssh_routes;
+mod ssh_target_validation;
 pub mod tools_routes;
 pub mod upload_routes;
 pub mod ws;
@@ -46,4 +48,7 @@ pub mod tailscale_routes;
 pub use moltis_tls as tls;
 #[cfg(feature = "tailscale")]
 pub use server::TailscaleOpts;
-pub use server::{AppState, PreparedGateway, RouteEnhancer, prepare_httpd_embedded, start_gateway};
+pub use server::{
+    AppState, LaunchOptions, PreparedGateway, RouteEnhancer, StartupStatus, prepare_httpd_embedded,
+    start_gateway,
+};

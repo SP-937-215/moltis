@@ -380,6 +380,8 @@ test.describe("Onboarding wizard", () => {
 		await page.goto("/");
 
 		await expect(page).toHaveURL(/\/onboarding/, { timeout: 15_000 });
+		// A chat-only dependency can throw after the redirect, leaving just the fallback alert.
+		await expect(page.locator(".onboarding-card").getByRole("heading").first()).toBeVisible();
 		expect(pageErrors).toEqual([]);
 	});
 
@@ -485,6 +487,12 @@ test.describe("Onboarding wizard", () => {
 		await page.goto("/onboarding");
 		expect(await moveToRemoteAccessStep(page)).toBeTruthy();
 		await expect(page.getByRole("tab", { name: /Tailscale/ })).toBeVisible();
+		await page.getByRole("tab", { name: "Sheprd Relay" }).click();
+		await expect(page.getByRole("heading", { name: "Sheprd Relay" })).toBeVisible();
+		await expect(page.getByText(/Tailscale stays unchanged/)).toBeVisible();
+		await expect(page.getByText(/scan the QR code with Camera/)).toBeVisible();
+		await expect(page.getByRole("link", { name: "https://moltis.example.com" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Enable Funnel" })).toHaveCount(0);
 		await expect(page.getByRole("tab", { name: /ngrok/ })).toBeVisible();
 		await expect(page.getByRole("tab", { name: /NetBird/ })).toBeVisible();
 		await expect(page.getByRole("tab", { name: /Cloudflare/ })).toBeVisible();

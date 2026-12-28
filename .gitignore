@@ -3,6 +3,7 @@
 memory
 prompts
 .envrc
+.envrc.local
 .env
 .env.*
 .DS_Store
@@ -46,5 +47,6 @@ crates/gateway/ui/test-results/
 
 # Dolt database files (added by bd init)
 .dolt/
+.beads.gate.lock*
 *.db
 .codesight/

@@ -1351,3 +1351,96 @@ fn external_agents_default_to_enabled_for_detection() {
     assert!(config.external_agents.enabled);
     assert!(config.external_agents.agents.is_empty());
 }
+
+#[test]
+fn tls_loopback_http_missing_from_legacy_config_keeps_https() {
+    let config: MoltisConfig = toml::from_str("[tls]\nenabled = true\n").unwrap();
+    assert!(!config.tls.loopback_http);
+    assert!(config.tls_active());
+}
+
+#[test]
+fn tls_loopback_http_serves_plain_http_only_on_loopback() {
+    let mut tls = TlsConfig {
+        loopback_http: true,
+        ..TlsConfig::default()
+    };
+    assert!(!tls.active_for_bind("127.0.0.1"));
+    assert!(!tls.active_for_bind("::1"));
+    assert!(!tls.active_for_bind("localhost"));
+    assert!(tls.active_for_bind("0.0.0.0"));
+    assert!(tls.active_for_bind("192.168.1.10"));
+
+    tls.enabled = false;
+    assert!(!tls.active_for_bind("0.0.0.0"));
+}
+
+#[test]
+fn new_install_template_opts_into_loopback_http() {
+    let config: MoltisConfig =
+        toml::from_str(&crate::template::default_config_template(18789)).unwrap();
+    assert!(config.tls.loopback_http);
+    assert!(config.tls.enabled);
+    assert!(!config.tls_active(), "default bind is loopback");
+}
+
+#[test]
+fn open_browser_parses_kebab_case_and_defaults_to_first_run() {
+    assert_eq!(ServerConfig::default().open_browser, OpenBrowser::FirstRun);
+    for (raw, expected) in [
+        ("first-run", OpenBrowser::FirstRun),
+        ("always", OpenBrowser::Always),
+        ("never", OpenBrowser::Never),
+    ] {
+        let config: MoltisConfig =
+            toml::from_str(&format!("[server]\nopen_browser = \"{raw}\"\n")).unwrap();
+        assert_eq!(config.server.open_browser, expected);
+    }
+    assert!(toml::from_str::<MoltisConfig>("[server]\nopen_browser = \"sometimes\"\n").is_err());
+}
+
+#[test]
+fn trusted_proxies_parses_from_toml_and_env() {
+    use std::net::IpAddr;
+
+    // Unset config & env uses DefaultLoopback.
+    assert_eq!(
+        ServerConfig::resolve_trusted_proxies(None, &[]),
+        TrustedProxyPolicy::DefaultLoopback
+    );
+
+    let config: MoltisConfig = toml::from_str(
+        "[server]\ntrusted_proxies = [\"127.0.0.1\", \"10.0.0.0/8\", \"invalid\", \"::1\"]\n",
+    )
+    .unwrap();
+    let TrustedProxyPolicy::Explicit(from_cfg) =
+        ServerConfig::resolve_trusted_proxies(None, &config.server.trusted_proxies)
+    else {
+        panic!("expected explicit trusted proxy policy");
+    };
+    assert_eq!(from_cfg.len(), 3);
+    assert!(from_cfg[0].contains(&"127.0.0.1".parse::<IpAddr>().unwrap()));
+    assert!(from_cfg[1].contains(&"10.1.2.3".parse::<IpAddr>().unwrap()));
+    assert!(from_cfg[2].contains(&"::1".parse::<IpAddr>().unwrap()));
+
+    let TrustedProxyPolicy::Explicit(from_env) = ServerConfig::resolve_trusted_proxies(
+        Some("172.16.0.0/12, 127.0.0.1"),
+        &config.server.trusted_proxies,
+    ) else {
+        panic!("expected explicit trusted proxy policy from env");
+    };
+    assert_eq!(from_env.len(), 2);
+    assert!(from_env[0].contains(&"172.17.0.1".parse::<IpAddr>().unwrap()));
+    assert!(from_env[1].contains(&"127.0.0.1".parse::<IpAddr>().unwrap()));
+
+    // All-invalid explicit configuration must fail closed to Explicit([]) rather
+    // than falling back to DefaultLoopback.
+    assert_eq!(
+        ServerConfig::resolve_trusted_proxies(Some("not-an-ip, bad/cidr"), &[]),
+        TrustedProxyPolicy::Explicit(Vec::new())
+    );
+    assert_eq!(
+        ServerConfig::resolve_trusted_proxies(None, &["typo".to_string()]),
+        TrustedProxyPolicy::Explicit(Vec::new())
+    );
+}

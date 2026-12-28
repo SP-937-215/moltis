@@ -54,8 +54,32 @@ pub mod llm {
     pub const TOKENS_PER_SECOND: &str = "moltis_llm_tokens_per_second";
 }
 
+/// Native client (`moltis-client`) metrics
+pub mod client {
+    /// Total WebSocket connection attempts to a daemon
+    pub const CONNECT_ATTEMPTS_TOTAL: &str = "moltis_client_connect_attempts_total";
+    /// Total failed connection attempts
+    pub const CONNECT_ERRORS_TOTAL: &str = "moltis_client_connect_errors_total";
+    /// Total private gateway verification attempts over SSH
+    pub const SSH_VERIFY_ATTEMPTS_TOTAL: &str = "moltis_client_ssh_verify_attempts_total";
+    /// Total failed private gateway verifications, including tunnel errors
+    pub const SSH_VERIFY_ERRORS_TOTAL: &str = "moltis_client_ssh_verify_errors_total";
+    /// Total RPC calls sent
+    pub const RPC_CALLS_TOTAL: &str = "moltis_client_rpc_calls_total";
+    /// Total RPC calls that failed (error response, timeout, disconnect)
+    pub const RPC_ERRORS_TOTAL: &str = "moltis_client_rpc_errors_total";
+    /// RPC round-trip duration in seconds
+    pub const RPC_DURATION_SECONDS: &str = "moltis_client_rpc_duration_seconds";
+    /// Total server events received
+    pub const EVENTS_RECEIVED_TOTAL: &str = "moltis_client_events_received_total";
+}
+
 /// Session metrics
 pub mod session {
+    /// History import outcomes by status, including failures and memory notes.
+    pub const IMPORT_TOTAL: &str = "moltis_session_import_total";
+    /// Elapsed time per history import request.
+    pub const IMPORT_DURATION_SECONDS: &str = "moltis_session_import_duration_seconds";
     /// Total number of sessions created
     pub const CREATED_TOTAL: &str = "moltis_sessions_created_total";
     /// Number of currently active sessions
@@ -446,6 +470,19 @@ pub mod external_agents {
     /// Session shutdown failures
     pub const SESSION_SHUTDOWN_ERRORS_TOTAL: &str =
         "moltis_external_agents_session_shutdown_errors_total";
+    /// Agent install jobs started, by agent id
+    pub const AGENT_INSTALLS_TOTAL: &str = "moltis_external_agents_agent_installs_total";
+    /// Agent install jobs that failed or timed out, by agent id
+    pub const AGENT_INSTALL_ERRORS_TOTAL: &str =
+        "moltis_external_agents_agent_install_errors_total";
+    /// Agent install duration in seconds
+    pub const AGENT_INSTALL_DURATION_SECONDS: &str =
+        "moltis_external_agents_agent_install_duration_seconds";
+    /// Headless agent sign-ins started, by agent id and method
+    pub const AGENT_AUTH_STARTS_TOTAL: &str = "moltis_external_agents_agent_auth_starts_total";
+    /// Headless agent sign-ins finished, by agent id and success
+    pub const AGENT_AUTH_COMPLETIONS_TOTAL: &str =
+        "moltis_external_agents_agent_auth_completions_total";
 }
 
 /// Routing metrics

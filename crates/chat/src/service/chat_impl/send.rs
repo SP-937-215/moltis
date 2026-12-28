@@ -49,13 +49,15 @@ use {
 };
 
 impl LiveChatService {
-    #[tracing::instrument(skip(self, params), fields(session_id))]
+    #[tracing::instrument(skip(self, params, mode), fields(session_id))]
     pub(super) async fn send_impl(
         &self,
         mut params: Value,
         completion: Option<oneshot::Sender<ServiceResult>>,
-        queue_if_busy: bool,
+        mode: Admission,
     ) -> ServiceResult {
+        let isolated = matches!(mode, Admission::Isolated(_));
+        let queue_if_busy = matches!(mode, Admission::QueueIfBusy);
         let SendParams {
             history_limits,
             mut text,
@@ -67,7 +69,7 @@ impl LiveChatService {
             request_tool_policy,
             ephemeral,
             stream_only,
-        } = parse(&params, self.has_tools_sync())?;
+        } = parse(&params, isolated || self.has_tools_sync())?;
 
         // Resolve session key from explicit overrides, public request params, or connection context.
         let session_key = self.resolve_session_key_from_params(&params).await;
@@ -99,8 +101,12 @@ impl LiveChatService {
         if !private_context {
             public_context::mark_public_channel(&mut params);
         }
+        let scoped = mode.isolated_registry(
+            private_context && !channel_bound_web,
+            explicit_shell_command.is_some(),
+        )?;
         let request_tool_registry = tool_policy::resolve_request_tool_registry(
-            &self.tool_registry,
+            scoped.as_ref().unwrap_or(&self.tool_registry),
             request_tool_policy.as_ref(),
             request_tool_audience,
         )
@@ -197,28 +203,20 @@ impl LiveChatService {
                     .await
             }
         } else {
+            let busy = if explicit_shell_command.is_some() {
+                "shell commands cannot be queued; retry when the active run finishes"
+            } else {
+                "session already has an active turn"
+            };
             let session_sem = self.session_semaphore(&session_key).await;
             let queues = self.message_queue.write().await;
             if queues
                 .get(&session_key)
                 .is_some_and(|queue| queue.draining || !queue.messages.is_empty())
             {
-                return Err(if explicit_shell_command.is_some() {
-                    "shell commands cannot be queued; retry when the active run finishes".into()
-                } else {
-                    "session already has an active turn".into()
-                });
+                return Err(busy.into());
             }
-            let permit = match session_sem.try_acquire_owned() {
-                Ok(permit) => permit,
-                Err(_) => {
-                    return Err(if explicit_shell_command.is_some() {
-                        "shell commands cannot be queued; retry when the active run finishes".into()
-                    } else {
-                        "session already has an active turn".into()
-                    });
-                },
-            };
+            let permit = session_sem.try_acquire_owned().map_err(|_| busy)?;
             drop(queues);
             TurnAdmission::Acquired(permit)
         };
@@ -383,9 +381,7 @@ impl LiveChatService {
                 .and_then(|v| v.as_str())
                 .map(String::from);
             let conn_id_for_tool = conn_id.clone();
-            let (_, working_dir) = self
-                .resolve_turn_context(&session_key, conn_id.as_deref())
-                .await;
+            let (_, working_dir) = self.resolve_turn_context(&session_key).await;
             let working_dir = working_dir.map(|directory| directory.display().to_string());
 
             let (start_run, run_registered) = tokio::sync::oneshot::channel();
@@ -556,6 +552,13 @@ impl LiveChatService {
             }
         };
         let provider = match provider_result {
+            Ok(provider)
+                if isolated && matches!(effective_tool_mode(&*provider), ToolMode::Off) =>
+            {
+                self.finish_unstarted_turn(&run_id, &session_key, permit, queued_replay)
+                    .await;
+                return Err("selected provider has tools disabled".into());
+            },
             Ok(provider) => provider,
             Err(error) => {
                 self.finish_unstarted_turn(&run_id, &session_key, permit, queued_replay)
@@ -598,9 +601,8 @@ impl LiveChatService {
         }
 
         // Resolve project context plus optional command-generated context.
-        let (project_context, working_dir) = if private_context {
-            self.resolve_turn_context(&session_key, conn_id.as_deref())
-                .await
+        let (project_context, working_dir) = if private_context && !isolated {
+            self.resolve_turn_context(&session_key).await
         } else {
             (None, None)
         };
@@ -720,7 +722,15 @@ impl LiveChatService {
                     // attached a reply target (web-UI-on-bound-session or an
                     // inbound channel message), re-register it so
                     // `deliver_channel_error` has a destination to drain.
-                    if let Some(target) = deferred_channel_target.clone() {
+                    if let Some(target) = deferred_channel_target.clone()
+                        && (!channel_bound_web
+                            || channel_security::allow_channel_bound_delivery(
+                                &self.state,
+                                &session_key,
+                                &target,
+                            )
+                            .await)
+                    {
                         self.state.push_channel_reply(&session_key, target).await;
                         let error_obj = serde_json::json!({
                             "type": "message_rejected",
@@ -885,26 +895,17 @@ impl LiveChatService {
         let active_partial_assistant = Arc::clone(&self.active_partial_assistant);
         let active_reply_medium = Arc::clone(&self.active_reply_medium);
         let run_id_clone = run_id.clone();
-        let overlay = self
-            .session_tool_overlays
-            .read()
-            .await
-            .get(&session_key)
-            .cloned();
-        let tool_registry = if let Some(overlay) = overlay {
-            let mut combined = self.tool_registry.read().await.clone_allowed_by(|_| true);
-            let overlay = overlay.read().await;
-            combined.extend_from(&overlay);
-            let combined = Arc::new(tokio::sync::RwLock::new(combined));
-            tool_policy::resolve_request_tool_registry(
-                &combined,
-                request_tool_policy.as_ref(),
-                request_tool_audience,
-            )
-            .await
-        } else {
-            Arc::clone(&request_tool_registry)
-        };
+        let tool_registry =
+            if !isolated && let Some(combined) = self.registry_with_overlay(&session_key).await {
+                tool_policy::resolve_request_tool_registry(
+                    &combined,
+                    request_tool_policy.as_ref(),
+                    request_tool_audience,
+                )
+                .await
+            } else {
+                request_tool_registry
+            };
         let hook_registry = self.hook_registry.clone();
 
         // Log if tool mode is active but the provider doesn't support tools.
@@ -1090,13 +1091,15 @@ impl LiveChatService {
         // We intentionally omit messageIndex (same rationale as
         // channel_user in dispatch.rs) and include `seq` so that the
         // originating web client can suppress the echo it already
-        // rendered optimistically.
+        // rendered optimistically. The run ID also links the echo to the
+        // persisted user message when a client's history load overlaps a send.
         broadcast(
             &self.state,
             "chat",
             serde_json::json!({
                 "state": "user_message",
                 "text": text,
+                "runId": run_id,
                 "sessionKey": session_key,
                 "seq": client_seq,
             }),
@@ -1136,7 +1139,15 @@ impl LiveChatService {
             }
             let permit = permit; // hold permit until agent run completes
             let ctx_ref = project_context.as_deref();
-            if let Some(target) = deferred_channel_target {
+            if let Some(target) = deferred_channel_target
+                && (!channel_bound_web
+                    || channel_security::allow_channel_bound_delivery(
+                        &state,
+                        &session_key_clone,
+                        &target,
+                    )
+                    .await)
+            {
                 // Register the channel reply target only after we own the
                 // session permit, so queued messages keep per-message routing.
                 state.push_channel_reply(&session_key_clone, target).await;
@@ -1197,6 +1208,7 @@ impl LiveChatService {
                         (!ephemeral).then(|| Arc::clone(&active_partial_assistant)),
                         &terminal_runs,
                         private_context,
+                        hook_registry.clone(),
                     )
                     .await
                 } else {
@@ -1218,7 +1230,7 @@ impl LiveChatService {
                         Some(&runtime_context),
                         user_message_index,
                         &discovered_skills,
-                        hook_registry,
+                        hook_registry.clone(),
                         accept_language.clone(),
                         conn_id.clone(),
                         (!ephemeral).then_some(&session_store),
@@ -1232,6 +1244,7 @@ impl LiveChatService {
                         sender_name,
                         Some(tool_controls),
                         private_context,
+                        !isolated,
                     )
                     .await
                 }
@@ -1299,6 +1312,7 @@ impl LiveChatService {
             // a committed assistant message into an aborted run.
             if let Some(mut assistant_output) = assistant_text {
                 let final_payload = assistant_output.final_broadcast.take();
+                let sent_content = assistant_output.text.clone();
                 let assistant_msg = (!ephemeral).then(|| {
                     build_persisted_assistant_message(
                         assistant_output,
@@ -1333,6 +1347,12 @@ impl LiveChatService {
                         if let Some(payload) = final_payload {
                             broadcast(&state, "chat", payload, BroadcastOpts::default()).await;
                         }
+                        crate::message_lifecycle::sent(
+                            hook_registry.as_deref(),
+                            &session_key_clone,
+                            sent_content,
+                        )
+                        .await;
                     },
                 )
                 .await;

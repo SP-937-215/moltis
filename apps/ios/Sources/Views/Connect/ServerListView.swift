@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ServerListView: View {
     @EnvironmentObject var authManager: AuthManager
-    @EnvironmentObject var connectionStore: ConnectionStore
 
     var body: some View {
         ForEach(authManager.servers) { server in
@@ -13,7 +12,7 @@ struct ServerListView: View {
                         Text(server.name)
                     }
                     .font(.body)
-                    Text(server.url.absoluteString)
+                    Text(server.isRelay ? "Encrypted chat" : server.url.absoluteString)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -23,14 +22,9 @@ struct ServerListView: View {
                 if server.id == authManager.activeServer?.id {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.green)
-                } else if server.apiKey != nil {
+                } else if server.hasCredential {
                     Button("Connect") {
                         authManager.switchServer(server)
-                        Task {
-                            await connectionStore.connect(
-                                to: server, authManager: authManager
-                            )
-                        }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)

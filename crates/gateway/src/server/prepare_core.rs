@@ -1,24 +1,26 @@
 use {
-    super::{
-        helpers::{
-            CronDeliveryHistory, StartupMemProbe, approval_manager_from_config, env_flag_enabled,
-            log_startup_config_storage_diagnostics, log_startup_model_inventory,
-            maybe_deliver_cron_output, restore_saved_local_llm_models,
-            validate_proxy_tls_configuration,
-        },
-        init_channels, init_code_index, init_memory,
-        prepared::{CoreStartupProfile, PreparedGatewayCore},
-        workspace::{
-            seed_default_workspace_markdown_files, sync_persona_into_preset,
-            warn_on_workspace_prompt_file_truncation,
-        },
-    },
     crate::{
         approval::LiveExecApprovalService,
         auth,
         broadcast::{BroadcastOpts, broadcast},
         chat::LiveModelService,
         provider_setup::LiveProviderSetupService,
+        server::{
+            browser_image::pull_browser_image,
+            helpers::{
+                CronDeliveryHistory, StartupMemProbe, approval_manager_from_config,
+                env_flag_enabled, log_startup_config_storage_diagnostics,
+                log_startup_model_inventory, maybe_deliver_cron_output,
+                restore_saved_local_llm_models, validate_behind_proxy_trusted_proxies,
+                validate_proxy_tls_configuration,
+            },
+            init_channels, init_code_index, init_memory,
+            prepared::{CoreStartupProfile, PreparedGatewayCore},
+            workspace::{
+                seed_default_workspace_markdown_files, sync_persona_into_preset,
+                warn_on_workspace_prompt_file_truncation,
+            },
+        },
         services::GatewayServices,
         session::LiveSessionService,
         state::GatewayState,
@@ -52,10 +54,7 @@ fn apply_web_fetch_network_policy(
     let proxy = if profile.is_headless() {
         "http://127.0.0.1:0".to_string()
     } else {
-        format!(
-            "http://127.0.0.1:{}",
-            moltis_network_filter::DEFAULT_PROXY_PORT
-        )
+        format!("http://127.0.0.1:{}", sandbox.trusted_proxy_port)
     };
     tool.with_proxy(proxy)
 }
@@ -134,14 +133,17 @@ pub async fn prepare_gateway_core_with_profile(
         "loaded offered channels from config"
     );
     let config_env_overrides = config.env.clone();
-    let instance_slug_value = super::helpers::instance_slug(&config);
-    let browser_container_prefix = super::helpers::browser_container_prefix(&instance_slug_value);
-    let sandbox_container_prefix = super::helpers::sandbox_container_prefix(&instance_slug_value);
+    let instance_slug_value = crate::server::helpers::instance_slug(&config);
+    let browser_container_prefix =
+        crate::server::helpers::browser_container_prefix(&instance_slug_value);
+    let sandbox_container_prefix =
+        crate::server::helpers::sandbox_container_prefix(&instance_slug_value);
     let mut startup_mem_probe = StartupMemProbe::new();
     startup_mem_probe.checkpoint("prepare_gateway.start");
 
-    // CLI --no-tls / MOLTIS_NO_TLS overrides config file TLS setting.
-    if no_tls {
+    // CLI --no-tls / MOLTIS_NO_TLS overrides config file TLS setting, and
+    // `tls.loopback_http` serves plain HTTP on loopback binds.
+    if no_tls || !config.tls.active_for_bind(bind) {
         config.tls.enabled = false;
     }
     let behind_proxy = env_flag_enabled("MOLTIS_BEHIND_PROXY");
@@ -155,6 +157,8 @@ pub async fn prepare_gateway_core_with_profile(
         tls_enabled_for_gateway,
         allow_tls_behind_proxy,
     )?;
+    let trusted_proxies = config.server.effective_trusted_proxies();
+    validate_behind_proxy_trusted_proxies(behind_proxy, bind, &trusted_proxies)?;
     if behind_proxy && tls_enabled_for_gateway && allow_tls_behind_proxy {
         warn!(
             "MOLTIS_ALLOW_TLS_BEHIND_PROXY=true is set; ensure your proxy uses HTTPS upstream or TLS passthrough to avoid redirect loops"
@@ -292,8 +296,6 @@ pub async fn prepare_gateway_core_with_profile(
     if let Some(ref buf) = log_buffer {
         services.logs = Arc::new(crate::logs::LiveLogsService::new(buf.clone()));
     }
-
-    services.exec_approval = Arc::new(LiveExecApprovalService::new(Arc::clone(&approval_manager)));
 
     // Wire browser service if enabled.
     if let Some(browser_svc) =
@@ -683,6 +685,10 @@ pub async fn prepare_gateway_core_with_profile(
     let deferred_state: Arc<tokio::sync::OnceCell<Arc<GatewayState>>> =
         Arc::new(tokio::sync::OnceCell::new());
 
+    services.exec_approval = Arc::new(
+        LiveExecApprovalService::new(Arc::clone(&approval_manager)).with_gateway(&deferred_state),
+    );
+
     services =
         services.with_onboarding(Arc::new(crate::onboarding::GatewayOnboardingService::new(
             live_onboarding,
@@ -992,6 +998,7 @@ pub async fn prepare_gateway_core_with_profile(
         rate_limit_config,
         wake_cooldown_ms,
         events_queue,
+        Some(config.heartbeat.active_hours.clone()),
     );
 
     let live_cron = Arc::new(crate::cron::LiveCronService::new(Arc::clone(&cron_service)));
@@ -1007,18 +1014,16 @@ pub async fn prepare_gateway_core_with_profile(
     );
     #[cfg(not(feature = "vault"))]
     let webhook_store = webhook_store_inner;
-    let live_webhooks = Arc::new(crate::webhooks::LiveWebhooksService::new(Arc::clone(
-        &webhook_store,
-    )));
+    let live_webhooks = Arc::new(
+        crate::webhooks::LiveWebhooksService::new(Arc::clone(&webhook_store))
+            .with_allow_unauthenticated(config.webhooks.allow_unauthenticated),
+    );
     services = services.with_webhooks(live_webhooks);
 
     // Build sandbox router from config.
     let sandbox_config = moltis_tools::sandbox::SandboxConfig::from(&config.tools.exec.sandbox);
-    let sandbox_router = Arc::new(sandbox::build_sandbox_router(
-        &sandbox_config,
-        &sandbox_container_prefix,
-        config.user.timezone.as_ref().map(|tz| tz.name()),
-    ));
+    #[cfg(feature = "trusted-network")]
+    let mut sandbox_config = sandbox_config;
 
     // ── Upstream proxy (user-configured) ─────────────────────────────────
     let upstream_proxy = config
@@ -1060,21 +1065,23 @@ pub async fn prepare_gateway_core_with_profile(
             );
             let proxy_addr: SocketAddr =
                 ([0, 0, 0, 0], moltis_network_filter::DEFAULT_PROXY_PORT).into();
+            let listener =
+                moltis_network_filter::proxy::NetworkProxyServer::bind_available(proxy_addr)
+                    .await?;
+            let bound = listener.local_addr()?;
+            sandbox_config.trusted_proxy_port = bound.port();
             let proxy = moltis_network_filter::proxy::NetworkProxyServer::new(
-                proxy_addr,
+                bound,
                 Arc::clone(&domain_mgr),
                 Some(audit_tx.clone()),
             );
             let (shutdown_tx, proxy_shutdown_rx) = tokio::sync::watch::channel(false);
             tokio::spawn(async move {
-                if let Err(e) = proxy.run(proxy_shutdown_rx).await {
+                if let Err(e) = proxy.run_on(listener, proxy_shutdown_rx).await {
                     tracing::warn!("network proxy exited: {e}");
                 }
             });
-            let url = format!(
-                "http://127.0.0.1:{}",
-                moltis_network_filter::DEFAULT_PROXY_PORT
-            );
+            let url = format!("http://127.0.0.1:{}", sandbox_config.trusted_proxy_port);
             info!(
                 proxy_url = %url,
                 "trusted-network proxy started, routing all HTTP tools through proxy"
@@ -1111,6 +1118,12 @@ pub async fn prepare_gateway_core_with_profile(
     {
         moltis_tools::init_shared_http_client(upstream_proxy);
     }
+
+    let sandbox_router = Arc::new(sandbox::build_sandbox_router(
+        &sandbox_config,
+        &sandbox_container_prefix,
+        config.user.timezone.as_ref().map(|tz| tz.name()),
+    ));
 
     // Spawn background sandbox tasks (image pre-build, host provisioning, container GC).
     if !profile.is_headless() {
@@ -1207,7 +1220,7 @@ pub async fn prepare_gateway_core_with_profile(
                 .await;
             }
 
-            match moltis_browser::container::ensure_image(&sandbox_image) {
+            match pull_browser_image(sandbox_image.clone()).await {
                 Ok(()) => {
                     info!(image = %sandbox_image, "browser container image ready");
                     if let Some(state) = deferred_for_browser.get() {
@@ -1305,9 +1318,9 @@ pub async fn prepare_gateway_core_with_profile(
     // ── Hook discovery & registration ─────────────────────────────────────
     seed_default_workspace_markdown_files();
     warn_on_workspace_prompt_file_truncation();
-    super::hooks::seed_example_skill();
-    super::hooks::seed_example_hook();
-    super::hooks::seed_dcg_guard_hook().await;
+    crate::server::hooks::seed_example_skill();
+    crate::server::hooks::seed_example_hook();
+    crate::server::hooks::seed_dcg_guard_hook().await;
     let persisted_disabled = crate::methods::load_disabled_hooks();
     let (hook_registry, discovered_hooks_info) =
         crate::server::discover_and_build_hooks(&persisted_disabled, Some(&session_store)).await;

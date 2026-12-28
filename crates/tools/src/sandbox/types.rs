@@ -214,6 +214,8 @@ pub struct SandboxConfig {
     pub network: NetworkPolicy,
     /// Domains allowed through the proxy in `Trusted` mode.
     pub trusted_domains: Vec<String>,
+    /// Actual port reserved by this gateway for its trusted network proxy.
+    pub trusted_proxy_port: u16,
     /// Backend: `"auto"` (default), `"docker"`, `"podman"`, `"apple-container"`,
     /// `"restricted-host"`, or `"wasm"`.
     /// `"auto"` prefers Apple Container on macOS, then Podman, then Docker, then restricted-host.
@@ -276,6 +278,11 @@ pub struct SandboxConfig {
     pub firecracker_vcpus: Option<u32>,
     /// Memory in MiB per Firecracker VM.
     pub firecracker_memory_mb: Option<u32>,
+
+    // ── Restricted-host Landlock configuration (Linux only) ─────────────
+    /// Optional host paths allowed under Linux Landlock for `restricted-host`.
+    /// Empty (default) disables Landlock enforcement.
+    pub fs_allow_paths: Vec<PathBuf>,
 }
 
 impl Default for SandboxConfig {
@@ -292,6 +299,7 @@ impl Default for SandboxConfig {
             container_prefix: None,
             no_network: false,
             network: NetworkPolicy::default(),
+            trusted_proxy_port: moltis_network_filter::DEFAULT_PROXY_PORT,
             trusted_domains: Vec::new(),
             backend: "auto".into(),
             resource_limits: ResourceLimits::default(),
@@ -320,6 +328,7 @@ impl Default for SandboxConfig {
             firecracker_ssh_key: None,
             firecracker_vcpus: None,
             firecracker_memory_mb: None,
+            fs_allow_paths: Vec::new(),
         }
     }
 }
@@ -368,6 +377,7 @@ impl From<&moltis_config::schema::SandboxConfig> for SandboxConfig {
                 _ if cfg.no_network => NetworkPolicy::Blocked,
                 _ => NetworkPolicy::Trusted,
             },
+            trusted_proxy_port: moltis_network_filter::DEFAULT_PROXY_PORT,
             trusted_domains: cfg.trusted_domains.clone(),
             backend: cfg.backend.clone(),
             resource_limits: ResourceLimits {
@@ -400,6 +410,13 @@ impl From<&moltis_config::schema::SandboxConfig> for SandboxConfig {
             firecracker_ssh_key: cfg.firecracker_ssh_key.as_deref().map(PathBuf::from),
             firecracker_vcpus: cfg.firecracker_vcpus,
             firecracker_memory_mb: cfg.firecracker_memory_mb,
+            fs_allow_paths: cfg
+                .fs_allow_paths
+                .iter()
+                .map(|p| p.trim())
+                .filter(|p| !p.is_empty())
+                .map(PathBuf::from)
+                .collect(),
         }
     }
 }

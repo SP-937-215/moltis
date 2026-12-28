@@ -3,24 +3,55 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var connectionStore: ConnectionStore
     @EnvironmentObject var authManager: AuthManager
+    @EnvironmentObject private var notifications: SessionNotifications
+    @StateObject private var appLockManager = AppLockManager()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var onPairInvitation: ((String) -> Void)?
+    var onExitDemo: (() -> Void)?
 
     var body: some View {
-        ChatView()
-            .environmentObject(connectionStore.chatStore)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if !connectionStore.state.isConnected {
-                    connectionBanner
-                        .padding(.horizontal, 12)
-                        .padding(.top, 6)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
+        VStack(spacing: 0) {
+            if connectionStore.isDemoMode {
+                DemoModeBar(
+                    onEnd: { onExitDemo?() },
+                    onConnect: { onExitDemo?() }
+                )
+                .padding(.bottom, MoltisTokens.Space.xs)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
-            .animation(.easeInOut(duration: 0.2), value: connectionStore.state.isConnected)
+
+            RootView(onPairInvitation: onPairInvitation)
+                .environmentObject(connectionStore.chatStore)
+                .environmentObject(appLockManager)
+                .environment(\.moltisExitDemo, onExitDemo.map { MoltisExitDemo(perform: $0) })
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if !connectionStore.isDemoMode, !connectionStore.state.isConnected {
+                        connectionBanner
+                            .padding(.horizontal, MoltisTokens.Space.lg)
+                            .padding(.top, MoltisTokens.Space.sm)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .background {
+            AppLockWindowHost(
+                lockManager: appLockManager,
+                assistantEmoji: connectionStore.agentEmoji
+                    ?? authManager.activeServer?.displayEmoji
+                    ?? "\u{1F916}"
+            )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            appLockManager.handleScenePhase(phase)
+        }
+        .animation(.easeInOut(duration: MoltisTokens.Motion.quick), value: connectionStore.state.isConnected)
     }
 
     private var connectionBanner: some View {
         HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: MoltisTokens.Space.xs) {
                 Text(bannerStyle.title)
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -32,22 +63,26 @@ struct ContentView: View {
 
             Spacer(minLength: 10)
 
-            Button {
-                authManager.disconnect()
-                Task { await connectionStore.disconnect() }
-            } label: {
-                Text("Cancel")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(bannerStyle.tint)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(bannerStyle.tint.opacity(0.12), in: Capsule())
+            VStack {
+                if connectionStore.state.canRetry {
+                    Button("Retry") {
+                        Task { await connectionStore.retry(authManager: authManager) }
+                    }
+                    .moltisButtonKind(.prominent)
+                }
+                Button(connectionStore.state == .revoked ? "Servers" : "Cancel") {
+                    if notifications.opened?.serverID == authManager.activeServer?.id {
+                        notifications.opened = nil
+                    }
+                    authManager.disconnect()
+                }
             }
+            .font(.subheadline.weight(.medium))
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, MoltisTokens.Space.xl)
         .padding(.vertical, 14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .moltisGlassCard(cornerRadius: 18)
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(bannerStyle.tint.opacity(0.35), lineWidth: 0.9)
@@ -55,19 +90,40 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.22), radius: 14, x: 0, y: 6)
     }
 
-    private var bannerStyle: (title: String, subtitle: String, tint: Color) {
+    private struct BannerStyle {
+        let title: String
+        let subtitle: String
+        let tint: Color
+    }
+
+    private var bannerStyle: BannerStyle {
+        let name = authManager.activeServer?.name ?? "Server"
         switch connectionStore.state {
         case .connecting:
-            return ("Connecting to server", "Establishing secure session...", .blue)
+            return BannerStyle(title: "Connecting to \(name)", subtitle: "Establishing secure session...", tint: .blue)
         case .reconnecting(let attempt, let nextRetryIn):
             let seconds = max(1, Int(nextRetryIn.rounded(.up)))
-            return ("Server unavailable", "Retrying in \(seconds)s (attempt \(attempt))...", .orange)
+            return BannerStyle(
+                title: "\(name) unavailable",
+                subtitle: "Retrying in \(seconds)s (attempt \(attempt))...",
+                tint: MoltisTokens.Status.working
+            )
+        case .revoked:
+            return BannerStyle(
+                title: "Device access revoked",
+                subtitle: "Sign in to \(name) again to restore access.",
+                tint: MoltisTokens.Status.blocked
+            )
         case .error(let message):
-            return ("Connection error", message, .red)
+            return BannerStyle(title: "\(name) unavailable", subtitle: message, tint: MoltisTokens.Status.blocked)
         case .disconnected:
-            return ("Disconnected", "Reconnect from Settings or restart Moltis.", .secondary)
+            return BannerStyle(
+                title: "\(name) disconnected",
+                subtitle: "Retry to resume this conversation.",
+                tint: .secondary
+            )
         case .connected:
-            return ("Connected", "Connected to server.", .green)
+            return BannerStyle(title: "Connected", subtitle: "Connected to \(name).", tint: MoltisTokens.Status.idle)
         }
     }
 }

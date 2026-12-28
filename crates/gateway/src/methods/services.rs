@@ -165,7 +165,7 @@ fn mark_onboarded_if_ready(
             .is_some_and(|n| !n.is_empty());
 
     if has_agent_name && has_user_name {
-        let sentinel = moltis_config::data_dir().join(".onboarded");
+        let sentinel = moltis_config::onboarded_sentinel_path();
         let _ = std::fs::write(&sentinel, "");
     }
 }
@@ -535,10 +535,16 @@ mod channels;
 #[cfg(feature = "connectors")]
 mod connectors;
 mod core;
+mod external_agents;
 mod feedback;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod guest;
 mod heartbeat_patch;
+mod history_import;
 mod instrumentation;
 mod modes;
+#[cfg(test)]
+mod organization_tests;
 mod sessions;
 mod system;
 #[cfg(feature = "voice")]
@@ -548,13 +554,17 @@ mod voicecall;
 pub(super) fn register(reg: &mut MethodRegistry) {
     agents::register(reg);
     modes::register(reg);
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    guest::register(reg);
     sessions::register(reg);
     channels::register(reg);
     #[cfg(feature = "connectors")]
     connectors::register(reg);
     core::register(reg);
+    external_agents::register(reg);
     system::register(reg);
     admin::register(reg);
+    history_import::register(reg);
     feedback::register(reg);
     instrumentation::register(reg);
     #[cfg(feature = "voice")]

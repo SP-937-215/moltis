@@ -84,13 +84,10 @@ pub trait ChatRuntime: Send + Sync {
     /// Record a run error (for `send_sync` to retrieve).
     async fn set_run_error(&self, run_id: &str, error: String);
 
-    // ── Connection → session/project mapping ─────────────────────────────
+    // ── Connection → session mapping ─────────────────────────────
 
     /// Resolve the active session key for a connection.
     async fn active_session_key(&self, conn_id: &str) -> Option<String>;
-
-    /// Resolve the active project id for a connection.
-    async fn active_project_id(&self, conn_id: &str) -> Option<String>;
 
     // ── Immutable accessors ──────────────────────────────────────────────
 
@@ -125,6 +122,18 @@ pub trait ChatRuntime: Send + Sync {
 
     /// Channel stream outbound for edit-in-place streaming.
     fn channel_stream_outbound(&self) -> Option<Arc<dyn moltis_channels::ChannelStreamOutbound>>;
+
+    /// Check whether outbound delivery to `target` is permitted by the target
+    /// channel account's chat access policy.
+    ///
+    /// Fails closed by default so runtimes without a channel registry never
+    /// deliver non-gateway turns to a channel chat.
+    async fn check_channel_chat_access(
+        &self,
+        _target: &ChannelReplyTarget,
+    ) -> Result<(), moltis_channels::ChannelChatAccessDenial> {
+        Err(moltis_channels::ChannelChatAccessDenial::RegistryUnavailable)
+    }
 
     /// TTS service for voice synthesis.
     fn tts_service(&self) -> &dyn moltis_service_traits::TtsService;

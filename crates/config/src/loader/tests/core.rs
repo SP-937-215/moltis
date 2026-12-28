@@ -196,7 +196,7 @@ fn write_default_config_writes_template_to_requested_path() {
         "generated template should include selected server port"
     );
     // The override-only template has most settings commented out.
-    // Port is the only active value (installation-specific).
+    // Only installation-specific values (port, tls.loopback_http) are active.
     assert!(
         raw.contains("# message_queue_mode"),
         "generated template should document queue mode as commented example"
@@ -880,6 +880,7 @@ fn save_soul_for_agent_none_clears() {
 
 #[test]
 fn share_dir_override_takes_precedence() {
+    let _guard = DATA_DIR_TEST_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().expect("tempdir");
     set_share_dir(dir.path().to_path_buf());
 
@@ -891,6 +892,7 @@ fn share_dir_override_takes_precedence() {
 
 #[test]
 fn share_dir_returns_none_when_no_source() {
+    let _guard = DATA_DIR_TEST_LOCK.lock().unwrap();
     clear_share_dir();
     // Without an override, env var, or existing directories, share_dir
     // should return None (unless /usr/share/moltis or ~/.moltis/share

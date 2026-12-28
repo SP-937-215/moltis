@@ -327,6 +327,7 @@ pub(crate) fn session_token_usage_from_messages(messages: &[Value]) -> SessionTo
     }
 }
 
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 #[cfg(test)]
 mod tests {
     use {
@@ -434,6 +435,50 @@ mod tests {
         assert_eq!(payload.request_cache_write_tokens, Some(2));
         assert_eq!(payload.message_index, 7);
         assert_eq!(payload.seq, Some(42));
+    }
+
+    /// Native clients parse `final` with `moltis_protocol::chat_event`; keep the
+    /// wire shape compatible.
+    #[test]
+    fn chat_final_broadcast_parses_as_protocol_event() {
+        use moltis_protocol::chat_event::{ChatEvent, ChatEventKind};
+
+        let usage = Usage {
+            input_tokens: 12,
+            output_tokens: 3,
+            cache_read_tokens: 0,
+            cache_write_tokens: 0,
+        };
+        let payload = build_chat_final_broadcast(
+            "run-1",
+            "main",
+            "hello".to_string(),
+            "gpt-4.1".to_string(),
+            "openai".to_string(),
+            UsageSnapshot::new(usage, None),
+            250,
+            7,
+            ReplyMedium::Text,
+            None,
+            None,
+            None,
+            None,
+            Some("why".to_string()),
+            Some(42),
+        );
+        let event: ChatEvent =
+            serde_json::from_value(serde_json::to_value(&payload).unwrap()).unwrap();
+        assert_eq!(event.session_key, "main");
+        assert_eq!(event.run_id.as_deref(), Some("run-1"));
+        assert_eq!(event.seq, Some(42));
+        let ChatEventKind::Final(done) = event.kind else {
+            panic!("expected final, got {:?}", event.kind);
+        };
+        assert_eq!(done.text, "hello");
+        assert_eq!(done.output_tokens, 3);
+        assert_eq!(done.duration_ms, 250);
+        assert_eq!(done.message_index, Some(7));
+        assert_eq!(done.reasoning.as_deref(), Some("why"));
     }
 
     #[test]
@@ -1153,66 +1198,46 @@ pub(crate) fn server_prompt_timezone(configured_timezone: Option<&str>) -> Strin
     "server-local".to_string()
 }
 
-pub(crate) fn prompt_now_for_timezone(timezone: Option<&str>) -> String {
-    #[cfg(any(feature = "web-ui", feature = "push-notifications"))]
-    {
-        use chrono::{Local, Utc};
+pub(crate) fn prompt_now_for_timezone_at(
+    now: chrono::DateTime<chrono::Utc>,
+    timezone: Option<&str>,
+) -> String {
+    let trimmed_timezone = timezone.map(str::trim).filter(|value| !value.is_empty());
 
-        let trimmed_timezone = timezone.map(str::trim).filter(|value| !value.is_empty());
-
-        if let Some(tz) = trimmed_timezone.and_then(|name| name.parse::<chrono_tz::Tz>().ok()) {
-            return Utc::now()
-                .with_timezone(&tz)
-                .format("%Y-%m-%d %H:%M:%S %Z")
-                .to_string();
-        }
-
-        // Fallback to server local clock when timezone is unknown/non-IANA.
-        Local::now().format("%Y-%m-%d %H:%M:%S %Z").to_string()
+    if let Some(tz) = trimmed_timezone.and_then(|name| name.parse::<chrono_tz::Tz>().ok()) {
+        return now
+            .with_timezone(&tz)
+            .format("%Y-%m-%d %H:%M:%S %Z")
+            .to_string();
     }
 
-    #[cfg(not(any(feature = "web-ui", feature = "push-notifications")))]
-    {
-        let unix_secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let tz = timezone.unwrap_or("server-local");
-        format!("unix={unix_secs} {tz}")
-    }
+    // Fallback to server local clock when timezone is unknown/non-IANA.
+    now.with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M:%S %Z")
+        .to_string()
 }
 
-pub(crate) fn prompt_today_for_timezone(timezone: Option<&str>) -> String {
-    #[cfg(any(feature = "web-ui", feature = "push-notifications"))]
-    {
-        use chrono::{Local, Utc};
+pub(crate) fn prompt_today_for_timezone_at(
+    now: chrono::DateTime<chrono::Utc>,
+    timezone: Option<&str>,
+) -> String {
+    let trimmed_timezone = timezone.map(str::trim).filter(|value| !value.is_empty());
 
-        let trimmed_timezone = timezone.map(str::trim).filter(|value| !value.is_empty());
-
-        if let Some(tz) = trimmed_timezone.and_then(|name| name.parse::<chrono_tz::Tz>().ok()) {
-            return Utc::now().with_timezone(&tz).format("%Y-%m-%d").to_string();
-        }
-
-        Local::now().format("%Y-%m-%d").to_string()
+    if let Some(tz) = trimmed_timezone.and_then(|name| name.parse::<chrono_tz::Tz>().ok()) {
+        return now.with_timezone(&tz).format("%Y-%m-%d").to_string();
     }
 
-    #[cfg(not(any(feature = "web-ui", feature = "push-notifications")))]
-    {
-        let _ = timezone;
-        let unix_days = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs()
-            / 86_400;
-        format!("unix-day={unix_days}")
-    }
+    now.with_timezone(&chrono::Local)
+        .format("%Y-%m-%d")
+        .to_string()
 }
 
 pub(crate) fn refresh_runtime_prompt_time(
     host: &mut moltis_agents::prompt::PromptHostRuntimeContext,
 ) {
-    host.time = Some(prompt_now_for_timezone(host.timezone.as_deref()));
-    host.today = Some(prompt_today_for_timezone(host.timezone.as_deref()));
+    let now = chrono::Utc::now();
+    host.time = Some(prompt_now_for_timezone_at(now, host.timezone.as_deref()));
+    host.today = Some(prompt_today_for_timezone_at(now, host.timezone.as_deref()));
 }
 
 pub fn memory_write_mode_allows_save(mode: AgentMemoryWriteMode) -> bool {

@@ -9,7 +9,7 @@ enum ChatEventState: String, Decodable {
     case toolCallStart = "tool_call_start"
     case toolCallEnd = "tool_call_end"
     case delta
-    case final_ = "final"
+    case final
     case error
     case notice
     case retrying
@@ -25,6 +25,7 @@ enum ChatEventState: String, Decodable {
 // MARK: - Chat event payload
 
 struct ChatEventPayload: Decodable {
+    var requestId: String?
     let state: ChatEventState?
     let sessionKey: String?
     let runId: String?

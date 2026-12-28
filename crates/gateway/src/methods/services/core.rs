@@ -385,6 +385,18 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                                     format!("invalid heartbeat config: {e}"),
                                 )
                             })?;
+                        if let Err((_, msg)) = patch.tool_controls.validate() {
+                            return Err(ErrorShape::new(
+                                error_codes::INVALID_REQUEST,
+                                format!("invalid heartbeat tool_controls: {msg}"),
+                            ));
+                        }
+                        if let Err((_, msg)) = patch.active_hours.validate() {
+                            return Err(ErrorShape::new(
+                                error_codes::INVALID_REQUEST,
+                                format!("invalid heartbeat active_hours: {msg}"),
+                            ));
+                        }
                         state.heartbeat_config = patch.clone();
                         patch
                     };
@@ -434,22 +446,26 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                         != moltis_cron::heartbeat::HeartbeatPromptSource::Default;
                     let effective_enabled = patch.enabled && has_prompt;
 
+                    // Propagate updated active hours to the live cron scheduler.
+                    if let Err(e) = ctx
+                        .state
+                        .services
+                        .cron
+                        .set_heartbeat_active_hours(Some(patch.active_hours.clone()))
+                        .await
+                    {
+                        tracing::warn!(error = %e, "failed to update live heartbeat active_hours");
+                    }
+
                     if let Some(hb_job) = jobs.iter().find(|j| j.id == "__heartbeat__") {
                         let job_patch = moltis_cron::types::CronJobPatch {
                             schedule: Some(moltis_cron::types::CronSchedule::Every {
                                 every_ms: interval_ms,
                                 anchor_ms: None,
                             }),
-                            payload: Some(moltis_cron::types::CronPayload::AgentTurn {
-                                message: prompt,
-                                model: patch.model.clone(),
-                                agent_id: patch.agent_id.clone(),
-                                timeout_secs: None,
-                                tool_controls: Default::default(),
-                                deliver: patch.deliver,
-                                channel: patch.channel.clone(),
-                                to: patch.to.clone(),
-                            }),
+                            payload: Some(moltis_cron::heartbeat::build_heartbeat_payload(
+                                &patch, prompt,
+                            )),
                             enabled: Some(effective_enabled),
                             sandbox: Some(moltis_cron::types::CronSandboxConfig {
                                 enabled: patch.sandbox_enabled,
@@ -476,16 +492,9 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                                 every_ms: interval_ms,
                                 anchor_ms: None,
                             },
-                            payload: moltis_cron::types::CronPayload::AgentTurn {
-                                message: prompt,
-                                model: patch.model.clone(),
-                                agent_id: patch.agent_id.clone(),
-                                timeout_secs: None,
-                                tool_controls: Default::default(),
-                                deliver: patch.deliver,
-                                channel: patch.channel.clone(),
-                                to: patch.to.clone(),
-                            },
+                            payload: moltis_cron::heartbeat::build_heartbeat_payload(
+                                &patch, prompt,
+                            ),
                             session_target: moltis_cron::types::SessionTarget::Named("heartbeat".into()),
                             delete_after_run: false,
                             enabled: effective_enabled,
@@ -620,58 +629,6 @@ pub(super) fn register(reg: &mut MethodRegistry) {
         }),
     );
 
-    reg.register(
-        "external_agents.list",
-        Box::new(|ctx| {
-            Box::pin(async move {
-                ctx.state
-                    .services
-                    .external_agent
-                    .list()
-                    .await
-                    .map_err(ErrorShape::from)
-            })
-        }),
-    );
-    reg.register(
-        "external_agents.bind",
-        Box::new(|ctx| {
-            Box::pin(async move {
-                ctx.state
-                    .services
-                    .external_agent
-                    .bind(ctx.params.clone())
-                    .await
-                    .map_err(ErrorShape::from)
-            })
-        }),
-    );
-    reg.register(
-        "external_agents.unbind",
-        Box::new(|ctx| {
-            Box::pin(async move {
-                ctx.state
-                    .services
-                    .external_agent
-                    .unbind(ctx.params.clone())
-                    .await
-                    .map_err(ErrorShape::from)
-            })
-        }),
-    );
-    reg.register(
-        "external_agents.status",
-        Box::new(|ctx| {
-            Box::pin(async move {
-                ctx.state
-                    .services
-                    .external_agent
-                    .status(ctx.params.clone())
-                    .await
-                    .map_err(ErrorShape::from)
-            })
-        }),
-    );
     reg.register(
         "chat.peek",
         Box::new(|ctx| {
@@ -878,27 +835,16 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                         false
                     };
 
-                // Store the active session (and project if provided) for this connection.
-                {
-                    let mut registry = ctx.state.client_registry.write().await;
-                    registry
-                        .active_sessions
-                        .insert(ctx.client_conn_id.clone(), key.to_string());
+                // Project membership belongs to the session. A connection cache can
+                // shadow moves made by another client after this switch.
+                ctx.state
+                    .client_registry
+                    .write()
+                    .await
+                    .active_sessions
+                    .insert(ctx.client_conn_id.clone(), key.to_string());
 
-                    if let Some(project_id) = ctx.params.get("project_id").and_then(|v| v.as_str())
-                    {
-                        if project_id.is_empty() {
-                            registry.active_projects.remove(&ctx.client_conn_id);
-                        } else {
-                            registry
-                                .active_projects
-                                .insert(ctx.client_conn_id.clone(), project_id.to_string());
-                        }
-                    }
-                }
-
-                // Resolve first (auto-creates session if needed), then
-                // persist project_id so the entry exists when we patch.
+                // Resolve first so the entry exists when we patch its project.
                 let mut resolve_params = serde_json::json!({
                     "key": key,
                     "include_history": include_history,
@@ -910,7 +856,7 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                 {
                     resolve_params["inherit_agent_from"] = serde_json::json!(previous_key);
                 }
-                let result = ctx
+                let mut result = ctx
                     .state
                     .services
                     .session
@@ -941,12 +887,13 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                 }
 
                 if let Some(pid) = ctx.params.get("project_id").and_then(|v| v.as_str()) {
-                    let _ = ctx
+                    let mut updated = ctx
                         .state
                         .services
                         .session
                         .patch(serde_json::json!({ "key": key, "project_id": pid }))
-                        .await;
+                        .await
+                        .map_err(ErrorShape::from)?;
 
                     // Auto-create worktree if project has auto_worktree enabled.
                     if let Ok(proj_val) = ctx
@@ -986,7 +933,7 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                                     .filter(|s| !s.is_empty())
                                     .unwrap_or("moltis");
                                 let branch = format!("{prefix}/{key}");
-                                let _ = ctx
+                                if let Ok(patched) = ctx
                                     .state
                                     .services
                                     .session
@@ -994,7 +941,10 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                                         "key": key,
                                         "worktree_branch": branch,
                                     }))
-                                    .await;
+                                    .await
+                                {
+                                    updated = patched;
+                                }
 
                                 if let Err(e) = moltis_projects::worktree::copy_project_config(
                                     project_dir,
@@ -1023,6 +973,18 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                             },
                         }
                     }
+
+                    // The resolved entry predates the project and optional worktree patches.
+                    if let Some(entry) = result
+                        .get_mut("entry")
+                        .and_then(serde_json::Value::as_object_mut)
+                    {
+                        for field in ["projectId", "worktree_branch", "version"] {
+                            if let Some(value) = updated.get(field) {
+                                entry.insert(field.to_owned(), value.clone());
+                            }
+                        }
+                    }
                 }
 
                 // If the client already has a cached history with the same
@@ -1032,7 +994,6 @@ pub(super) fn register(reg: &mut MethodRegistry) {
                     .params
                     .get("cached_message_count")
                     .and_then(|v| v.as_u64());
-                let mut result = result;
                 if !include_history && let Some(obj) = result.as_object_mut() {
                     obj.insert("history".to_string(), serde_json::Value::Array(Vec::new()));
                     obj.insert("historyOmitted".to_string(), serde_json::Value::Bool(true));

@@ -5,13 +5,17 @@ use {
         Json, Router,
         extract::State,
         http::StatusCode,
+        middleware::from_fn,
         response::IntoResponse,
         routing::{get, post},
     },
     serde::Deserialize,
 };
 
-use crate::server::AppState;
+use crate::{
+    auth_middleware::{require_admin_middleware, require_read_middleware},
+    server::AppState,
+};
 
 #[cfg(feature = "netbird")]
 use crate::server::NetbirdRuntimeStatus;
@@ -27,8 +31,14 @@ struct ConfigureNetbirdRequest {
 
 pub fn netbird_router() -> Router<AppState> {
     Router::new()
-        .route("/status", get(status_handler))
-        .route("/configure", post(configure_handler))
+        .route(
+            "/status",
+            get(status_handler).route_layer(from_fn(require_read_middleware)),
+        )
+        .route(
+            "/configure",
+            post(configure_handler).route_layer(from_fn(require_admin_middleware)),
+        )
 }
 
 async fn status_handler(State(state): State<AppState>) -> impl IntoResponse {
@@ -41,7 +51,7 @@ async fn status_handler(State(state): State<AppState>) -> impl IntoResponse {
     let manager = moltis_gateway::netbird::CliNetbirdManager::new(
         mode,
         config.server.port,
-        config.tls.enabled,
+        config.tls_active(),
     );
     match moltis_gateway::netbird::NetbirdManager::status(&manager).await {
         Ok(status) => {
@@ -113,7 +123,7 @@ async fn configure_handler(
             &updated.netbird,
             &updated.server.bind,
             updated.server.port,
-            updated.tls.enabled,
+            updated.tls_active(),
         )
         .await
     {

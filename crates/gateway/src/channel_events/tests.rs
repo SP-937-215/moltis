@@ -29,6 +29,7 @@ fn channel_event_serialization() {
 #[test]
 fn channel_session_key_format() {
     let target = ChannelReplyTarget {
+        direct_chat: false,
         ack_message_id: None,
         channel_type: ChannelType::Telegram,
         account_id: "bot1".into(),
@@ -42,6 +43,7 @@ fn channel_session_key_format() {
 #[test]
 fn channel_session_key_group() {
     let target = ChannelReplyTarget {
+        direct_chat: false,
         ack_message_id: None,
         channel_type: ChannelType::Telegram,
         account_id: "bot1".into(),
@@ -58,6 +60,7 @@ fn channel_session_key_group() {
 #[test]
 fn channel_session_key_forum_topic() {
     let target = ChannelReplyTarget {
+        direct_chat: false,
         ack_message_id: None,
         channel_type: ChannelType::Telegram,
         account_id: "bot1".into(),
@@ -163,6 +166,7 @@ fn explicit_shell_command_ignores_ordinary_chat() {
 #[test]
 fn unknown_and_group_chat_types_are_shared() {
     let discord = ChannelReplyTarget {
+        direct_chat: false,
         channel_type: ChannelType::Discord,
         account_id: "bot".into(),
         chat_id: "123".into(),
@@ -182,6 +186,7 @@ fn unknown_and_group_chat_types_are_shared() {
 #[test]
 fn proven_direct_chat_is_not_shared() {
     let target = ChannelReplyTarget {
+        direct_chat: false,
         channel_type: ChannelType::Telegram,
         account_id: "bot".into(),
         chat_id: "123".into(),
@@ -193,8 +198,96 @@ fn proven_direct_chat_is_not_shared() {
 }
 
 #[test]
+fn discord_dm_forwarded_by_adapter_is_direct_and_guild_stays_shared() {
+    let dm = ChannelReplyTarget {
+        direct_chat: true,
+        channel_type: ChannelType::Discord,
+        account_id: "bot".into(),
+        chat_id: "123".into(),
+        message_id: None,
+        thread_id: None,
+        ack_message_id: None,
+    };
+    let guild = ChannelReplyTarget {
+        direct_chat: false,
+        ..dm.clone()
+    };
+
+    assert!(!is_shared_channel_target(&dm));
+    assert!(is_shared_channel_target(&guild));
+    assert!(is_trusted_channel_turn(ChannelSenderRole::Operator, &dm));
+    assert!(!is_trusted_channel_turn(ChannelSenderRole::Guest, &dm));
+    assert!(!is_trusted_channel_turn(
+        ChannelSenderRole::Operator,
+        &guild
+    ));
+    assert!(is_channel_command_authorized(
+        moltis_channels::commands::CommandPrivilege::OperatorDirect,
+        ChannelSenderRole::Operator,
+        &dm
+    ));
+    assert!(!is_channel_command_authorized(
+        moltis_channels::commands::CommandPrivilege::OperatorDirect,
+        ChannelSenderRole::Operator,
+        &guild
+    ));
+}
+
+#[test]
+fn matrix_dm_forwarded_by_adapter_is_direct_and_room_stays_shared() {
+    let dm = ChannelReplyTarget {
+        direct_chat: true,
+        channel_type: ChannelType::Matrix,
+        account_id: "bot".into(),
+        chat_id: "!dm:example.org".into(),
+        message_id: None,
+        thread_id: None,
+        ack_message_id: None,
+    };
+    let room = ChannelReplyTarget {
+        direct_chat: false,
+        ..dm.clone()
+    };
+
+    assert!(!is_shared_channel_target(&dm));
+    assert!(is_shared_channel_target(&room));
+    assert!(is_trusted_channel_turn(ChannelSenderRole::Operator, &dm));
+    assert!(!is_trusted_channel_turn(ChannelSenderRole::Guest, &dm));
+    assert!(!is_trusted_channel_turn(ChannelSenderRole::Operator, &room));
+    assert!(is_channel_command_authorized(
+        moltis_channels::commands::CommandPrivilege::OperatorDirect,
+        ChannelSenderRole::Operator,
+        &dm
+    ));
+    assert!(!is_channel_command_authorized(
+        moltis_channels::commands::CommandPrivilege::OperatorDirect,
+        ChannelSenderRole::Operator,
+        &room
+    ));
+}
+
+#[test]
+fn direct_chat_hint_cannot_make_an_id_classified_group_direct() {
+    let telegram_group = ChannelReplyTarget {
+        direct_chat: true,
+        channel_type: ChannelType::Telegram,
+        account_id: "bot".into(),
+        chat_id: "-123".into(),
+        message_id: None,
+        thread_id: None,
+        ack_message_id: None,
+    };
+    assert!(is_shared_channel_target(&telegram_group));
+    assert!(!is_trusted_channel_turn(
+        ChannelSenderRole::Operator,
+        &telegram_group
+    ));
+}
+
+#[test]
 fn only_operator_direct_turns_are_trusted() {
     let direct = ChannelReplyTarget {
+        direct_chat: false,
         channel_type: ChannelType::Telegram,
         account_id: "bot".into(),
         chat_id: "123".into(),
@@ -221,6 +314,7 @@ fn only_operator_direct_turns_are_trusted() {
 #[test]
 fn command_authorization_matches_privilege_and_conversation_scope() {
     let direct = ChannelReplyTarget {
+        direct_chat: false,
         channel_type: ChannelType::Telegram,
         account_id: "bot".into(),
         chat_id: "123".into(),
@@ -400,6 +494,66 @@ fn public_audience_tools_require_explicit_registration() {
     }
 }
 
+#[cfg(feature = "telegram")]
+#[test]
+fn telegram_config_controls_shared_turn_tool_ceiling() {
+    use moltis_channels::config_view::ChannelConfigView;
+
+    for (settings, audience_lifted, tools_lifted) in [
+        (serde_json::json!({}), false, false),
+        (
+            serde_json::json!({"untrusted_audience": "trusted"}),
+            true,
+            false,
+        ),
+        (
+            serde_json::json!({"untrusted_tools": "policy"}),
+            false,
+            true,
+        ),
+        (
+            serde_json::json!({"untrusted_audience": "trusted", "untrusted_tools": "policy"}),
+            true,
+            true,
+        ),
+    ] {
+        let config: moltis_telegram::config::TelegramAccountConfig =
+            serde_json::from_value(settings).unwrap();
+        let view: &dyn ChannelConfigView = &config;
+        for (chat_id, role) in [
+            ("-123", ChannelSenderRole::Operator),
+            ("-100123", ChannelSenderRole::Operator),
+            ("123", ChannelSenderRole::Guest),
+        ] {
+            let target = ChannelReplyTarget {
+                direct_chat: false,
+                channel_type: ChannelType::Telegram,
+                account_id: "bot".into(),
+                chat_id: chat_id.into(),
+                message_id: None,
+                thread_id: None,
+                ack_message_id: None,
+            };
+            assert!(!is_trusted_channel_turn(role, &target));
+            assert!(!is_channel_command_authorized(
+                moltis_channels::commands::CommandPrivilege::OperatorDirect,
+                role,
+                &target,
+            ));
+
+            let mut params = serde_json::json!({"_private_context": true});
+            apply_untrusted_channel_context_with(
+                &mut params,
+                view.untrusted_audience(),
+                view.untrusted_tools(),
+            );
+            assert_eq!(params.get("_tool_audience").is_none(), audience_lifted);
+            assert_eq!(params.get("_tool_policy").is_none(), tools_lifted);
+            assert_eq!(params["_private_context"], false);
+        }
+    }
+}
+
 // ── unique_providers ───────────────────────────────────────────
 
 /// Regression test for GitHub issue #637: providers must be deduplicated
@@ -456,6 +610,7 @@ fn attachable_session_filter_skips_archived_and_cron_sessions() {
         last_seen_message_count: 0,
         project_id: None,
         archived: true,
+        pinned: false,
         worktree_branch: None,
         sandbox_enabled: None,
         sandbox_image: None,
@@ -477,11 +632,13 @@ fn attachable_session_filter_skips_archived_and_cron_sessions() {
     let cron = SessionEntry {
         key: "cron:heartbeat".into(),
         archived: false,
+        pinned: false,
         ..archived.clone()
     };
     let normal = SessionEntry {
         key: "session:normal".into(),
         archived: false,
+        pinned: false,
         ..archived.clone()
     };
 
@@ -503,6 +660,7 @@ fn format_attachable_sessions_shows_session_keys_when_labels_are_present() {
             last_seen_message_count: 0,
             project_id: None,
             archived: false,
+            pinned: false,
             worktree_branch: None,
             sandbox_enabled: None,
             sandbox_image: None,
@@ -531,6 +689,7 @@ fn format_attachable_sessions_shows_session_keys_when_labels_are_present() {
             last_seen_message_count: 0,
             project_id: None,
             archived: false,
+            pinned: false,
             worktree_branch: None,
             sandbox_enabled: None,
             sandbox_image: None,

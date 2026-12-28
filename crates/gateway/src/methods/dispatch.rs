@@ -137,6 +137,7 @@ const READ_METHODS: &[&str] = &[
     "network.audit.stats",
     "external_agents.list",
     "external_agents.status",
+    "external_agents.catalog",
     "openclaw.detect",
     "openclaw.scan",
     "system.describe",
@@ -213,6 +214,11 @@ const WRITE_METHODS: &[&str] = &[
     "models.cancel_detect",
     "models.test",
     "providers.save_key",
+    // Installs pinned agent CLIs and stores agent credentials on the host.
+    "external_agents.install",
+    "external_agents.auth.start",
+    "external_agents.auth.submit",
+    "external_agents.auth.cancel",
     "providers.save_model",
     "providers.save_models",
     "providers.validate_key",
@@ -229,6 +235,7 @@ const WRITE_METHODS: &[&str] = &[
     "channels.senders.approve",
     "channels.senders.deny",
     "sessions.switch",
+    "sessions.organize",
     "sessions.fork",
     "sessions.voice.generate",
     "sessions.clear_all",
@@ -251,16 +258,6 @@ const WRITE_METHODS: &[&str] = &[
     "skills.install_dep",
     "skills.skill.save",
     "skills.bundled.toggle_category",
-    "mcp.add",
-    "mcp.remove",
-    "mcp.enable",
-    "mcp.disable",
-    "mcp.restart",
-    "mcp.reauth",
-    "mcp.update",
-    "mcp.config.update",
-    "mcp.oauth.start",
-    "mcp.oauth.complete",
     "cron.add",
     "cron.update",
     "cron.remove",
@@ -289,10 +286,6 @@ const WRITE_METHODS: &[&str] = &[
     #[cfg(feature = "graphql")]
     "graphql.config.set",
     "memory.config.update",
-    "hooks.enable",
-    "hooks.disable",
-    "hooks.save",
-    "hooks.reload",
     "location.result",
     "openclaw.import",
     "voicecall.initiate",
@@ -798,12 +791,78 @@ mod tests {
     }
 
     #[test]
-    fn hooks_write_methods_require_write() {
+    fn hooks_mutation_methods_require_admin() {
         for method in &[
             "hooks.enable",
             "hooks.disable",
             "hooks.save",
             "hooks.reload",
+        ] {
+            assert!(
+                authorize_method(method, "operator", &scopes(&["operator.admin"])).is_none(),
+                "admin scope should authorize {method}"
+            );
+            assert_error_code(
+                authorize_method(method, "operator", &scopes(&["operator.write"])),
+                "UNAUTHORIZED",
+            );
+            assert_error_code(
+                authorize_method(method, "operator", &scopes(&["operator.read"])),
+                "UNAUTHORIZED",
+            );
+        }
+    }
+
+    #[test]
+    fn mcp_mutation_methods_require_admin() {
+        for method in &[
+            "mcp.add",
+            "mcp.remove",
+            "mcp.enable",
+            "mcp.disable",
+            "mcp.restart",
+            "mcp.reauth",
+            "mcp.update",
+            "mcp.config.update",
+            "mcp.oauth.start",
+            "mcp.oauth.complete",
+        ] {
+            assert!(
+                authorize_method(method, "operator", &scopes(&["operator.admin"])).is_none(),
+                "admin scope should authorize {method}"
+            );
+            assert_error_code(
+                authorize_method(method, "operator", &scopes(&["operator.write"])),
+                "UNAUTHORIZED",
+            );
+            assert_error_code(
+                authorize_method(method, "operator", &scopes(&["operator.read"])),
+                "UNAUTHORIZED",
+            );
+        }
+        for read_method in &["mcp.list", "mcp.status", "mcp.tools", "mcp.config.get"] {
+            assert!(
+                authorize_method(read_method, "operator", &scopes(&["operator.read"])).is_none(),
+                "read scope should authorize {read_method}"
+            );
+        }
+    }
+
+    #[test]
+    fn external_agent_catalog_is_read_and_management_requires_write() {
+        assert!(
+            authorize_method(
+                "external_agents.catalog",
+                "operator",
+                &scopes(&["operator.read"])
+            )
+            .is_none()
+        );
+        for method in &[
+            "external_agents.install",
+            "external_agents.auth.start",
+            "external_agents.auth.submit",
+            "external_agents.auth.cancel",
         ] {
             assert!(
                 authorize_method(method, "operator", &scopes(&["operator.write"])).is_none(),
@@ -813,6 +872,7 @@ mod tests {
                 authorize_method(method, "operator", &scopes(&["operator.read"])),
                 "UNAUTHORIZED",
             );
+            assert_error_code(authorize_method(method, "node", &scopes(&[])), "FORBIDDEN");
         }
     }
 
@@ -927,7 +987,7 @@ mod tests {
             }),
             client_conn_id: "conn-1".into(),
             client_role: "operator".into(),
-            client_scopes: scopes(&["operator.write"]),
+            client_scopes: scopes(&["operator.admin"]),
             state: GatewayState::new(
                 ResolvedAuth {
                     mode: AuthMode::Token,

@@ -252,13 +252,20 @@ pub struct DiscoveredHookInfo {
 
 // ── Client registry (separate lock for WS client operations) ────────────────
 
+/// Attachments are usable only by the grant that uploaded them while
+/// this connection had the destination selected.
+pub struct RelaySelection {
+    pub key_id: i64,
+    pub uploads: VecDeque<(String, String)>,
+}
+
 /// Client connection tracking, split from GatewayInner to avoid lock contention.
 /// broadcast() only needs this read lock — no longer contends with node/config/session writes.
 #[derive(Default)]
 pub struct ClientRegistryInner {
     pub clients: HashMap<String, ConnectedClient>,
     pub active_sessions: HashMap<String, String>,
-    pub active_projects: HashMap<String, String>,
+    pub relay_operators: HashMap<String, RelaySelection>,
 }
 
 impl ClientRegistryInner {
@@ -266,7 +273,7 @@ impl ClientRegistryInner {
         Self {
             clients: HashMap::new(),
             active_sessions: HashMap::new(),
-            active_projects: HashMap::new(),
+            relay_operators: HashMap::new(),
         }
     }
 
@@ -278,7 +285,7 @@ impl ClientRegistryInner {
 
     pub fn remove_client(&mut self, conn_id: &str) -> (Option<ConnectedClient>, usize) {
         self.active_sessions.remove(conn_id);
-        self.active_projects.remove(conn_id);
+        self.relay_operators.remove(conn_id);
         let removed = self.clients.remove(conn_id);
         (removed, self.clients.len())
     }
@@ -441,6 +448,11 @@ pub struct GatewayState {
     /// Set via `MOLTIS_BEHIND_PROXY=true`.  When true, loopback source IPs are
     /// never treated as proof of a direct local connection.
     pub behind_proxy: bool,
+    /// Trusted reverse-proxy policy parsed from `MOLTIS_TRUSTED_PROXIES` or
+    /// `server.trusted_proxies`. Used when `behind_proxy` is true to validate
+    /// proxy peers and extract the rightmost untrusted IP from
+    /// `X-Forwarded-For`.
+    pub trusted_proxies: moltis_config::schema::TrustedProxyPolicy,
     /// Whether a non-loopback TCP source that already passed every other
     /// locality check (no proxy headers, loopback `Host`) should still count
     /// as local. Set via `MOLTIS_TRUST_DOCKER_LOOPBACK=true` for Docker
@@ -505,6 +517,10 @@ pub struct GatewayState {
     pub skill_usage_store: std::sync::OnceLock<moltis_skills::usage::SkillUsageStore>,
 
     // ── Chat override (set once, read frequently) ─��───────────────────────
+    /// The native runner accepts non-serializable turn grants. External agent
+    /// backends cannot enforce this registry boundary.
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    pub(crate) guest_chat: std::sync::OnceLock<std::sync::Weak<moltis_chat::LiveChatService>>,
     /// Late-bound chat service override. Uses `std::sync::RwLock` (non-async)
     /// so `chat()` never awaits the `inner` tokio lock.
     pub chat_override: std::sync::RwLock<Option<Arc<dyn crate::services::ChatService>>>,
@@ -596,6 +612,8 @@ impl GatewayState {
             .and_then(|h| h.into_string().ok())
             .unwrap_or_else(|| "unknown".into());
 
+        let trusted_proxies = config.server.effective_trusted_proxies();
+
         Arc::new(Self {
             version: moltis_config::VERSION.to_string(),
             hostname,
@@ -614,6 +632,7 @@ impl GatewayState {
             feedback: Arc::default(),
             localhost_only,
             behind_proxy,
+            trusted_proxies,
             trust_docker_loopback,
             tls_active,
             ws_request_logs,
@@ -641,6 +660,8 @@ impl GatewayState {
             webhook_rate_limiter: moltis_webhooks::rate_limit::WebhookRateLimiter::default(),
             webhook_worker_tx: std::sync::OnceLock::new(),
             skill_usage_store: std::sync::OnceLock::new(),
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            guest_chat: std::sync::OnceLock::new(),
             chat_override: std::sync::RwLock::new(None),
             tts_phrase_counter: AtomicUsize::new(0),
             node_count: Arc::new(AtomicUsize::new(0)),
@@ -1086,7 +1107,6 @@ impl GatewayState {
             // Drain all client state.
             registry.clients.clear();
             registry.active_sessions.clear();
-            registry.active_projects.clear();
         }
 
         // 2) Acquire inner write lock: clear nodes.
@@ -1108,7 +1128,7 @@ impl GatewayState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use {
@@ -1130,7 +1150,7 @@ mod tests {
         )
     }
 
-    fn mock_client(conn_id: &str) -> (ConnectedClient, mpsc::Receiver<String>) {
+    pub(crate) fn mock_client(conn_id: &str) -> (ConnectedClient, mpsc::Receiver<String>) {
         let (tx, rx) = mpsc::channel(512);
         let client = ConnectedClient {
             conn_id: conn_id.to_string(),
@@ -1207,15 +1227,12 @@ mod tests {
         state.register_client(c1).await;
         state.register_client(c2).await;
 
-        // Set up some active_sessions / active_projects entries.
+        // Set up some active_sessions entries.
         {
             let mut registry = state.client_registry.write().await;
             registry
                 .active_sessions
                 .insert("conn-1".into(), "session-a".into());
-            registry
-                .active_projects
-                .insert("conn-2".into(), "project-b".into());
         }
 
         assert_eq!(state.client_count().await, 2);
@@ -1225,11 +1242,10 @@ mod tests {
         // All clients are removed.
         assert_eq!(state.client_count().await, 0);
 
-        // active_sessions and active_projects are cleared.
+        // active_sessions are cleared.
         {
             let registry = state.client_registry.read().await;
             assert!(registry.active_sessions.is_empty());
-            assert!(registry.active_projects.is_empty());
         }
 
         // Both receivers got the event frame before the channel closed.

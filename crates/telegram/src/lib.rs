@@ -14,6 +14,7 @@ pub mod otp;
 pub mod outbound;
 pub mod pending_documents;
 pub mod plugin;
+mod start_check;
 pub mod state;
 pub(crate) mod topic;
 

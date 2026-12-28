@@ -38,7 +38,9 @@ pub mod error;
 pub mod launch_target;
 pub mod manager;
 pub mod pool;
+pub mod request_guard;
 pub mod snapshot;
+pub mod ssrf_proxy;
 pub mod submit_gate;
 pub mod types;
 

@@ -9,9 +9,16 @@ actor MoltisGraphQLClient {
     private let logger = Logger(subsystem: "org.moltis.ios", category: "graphql")
     private var server: ServerConnection?
     private var apolloClient: ApolloClient?
+    private var legacySessions = false
 
-    func configure(server: ServerConnection) {
+    func clear() {
+        apolloClient = nil
+        server = nil
+    }
+
+    func configure(server: ServerConnection, httpClient: URLSession) {
         self.server = server
+        legacySessions = false
 
         guard let apiKey = server.apiKey else {
             apolloClient = nil
@@ -20,7 +27,7 @@ actor MoltisGraphQLClient {
 
         let store = ApolloStore(cache: InMemoryNormalizedCache())
         let transport = RequestChainNetworkTransport(
-            urlSession: URLSession(configuration: .default),
+            urlSession: httpClient,
             interceptorProvider: DefaultInterceptorProvider.shared,
             store: store,
             endpointURL: server.graphqlURL,
@@ -35,7 +42,7 @@ actor MoltisGraphQLClient {
 
     // MARK: - Queries
 
-    private func execute<Query: GraphQLQuery>(
+    func execute<Query: GraphQLQuery>(
         _ query: Query,
         operationName: String
     ) async throws -> Query.Data where Query.ResponseFormat == SingleResponseFormat {
@@ -57,7 +64,7 @@ actor MoltisGraphQLClient {
             if let errors = response.errors, !errors.isEmpty {
                 let joined = errors.compactMap(\.message).joined(separator: " | ")
                 logger.error(
-                    "GraphQL resolver error op=\(operationName, privacy: .public) messages=\(joined, privacy: .public)"
+                    "GraphQL resolver error op=\(operationName, privacy: .public) messages=\(joined)"
                 )
                 throw AuthError.serverError(
                     0,
@@ -73,13 +80,13 @@ actor MoltisGraphQLClient {
             return data
         } catch {
             logger.error(
-                "GraphQL request failed op=\(operationName, privacy: .public) error=\(error.localizedDescription, privacy: .public)"
+                "GraphQL request failed op=\(operationName, privacy: .public) error=\(error.localizedDescription)"
             )
             throw error
         }
     }
 
-    private func execute<Mutation: GraphQLMutation>(
+    func execute<Mutation: GraphQLMutation>(
         _ mutation: Mutation,
         operationName: String
     ) async throws -> Mutation.Data where Mutation.ResponseFormat == SingleResponseFormat {
@@ -98,7 +105,7 @@ actor MoltisGraphQLClient {
             if let errors = response.errors, !errors.isEmpty {
                 let joined = errors.compactMap(\.message).joined(separator: " | ")
                 logger.error(
-                    "GraphQL resolver error op=\(operationName, privacy: .public) messages=\(joined, privacy: .public)"
+                    "GraphQL resolver error op=\(operationName, privacy: .public) messages=\(joined)"
                 )
                 throw AuthError.serverError(
                     0,
@@ -114,7 +121,7 @@ actor MoltisGraphQLClient {
             return data
         } catch {
             logger.error(
-                "GraphQL mutation failed op=\(operationName, privacy: .public) error=\(error.localizedDescription, privacy: .public)"
+                "GraphQL mutation failed op=\(operationName, privacy: .public) error=\(error.localizedDescription)"
             )
             throw error
         }
@@ -123,14 +130,41 @@ actor MoltisGraphQLClient {
     // MARK: - Standard queries
 
     func fetchSessions() async throws -> [GQLSession] {
-        let data = try await execute(MoltisAPI.FetchSessionsQuery(), operationName: "FetchSessions")
+        if !legacySessions {
+            let current = server?.id
+            do {
+                let data = try await execute(MoltisAPI.FetchSessionsQuery(), operationName: "FetchSessions")
+                return data.sessions.list.map {
+                    mapSession($0.fragments.sessionFields, pinned: $0.pinned, projectId: $0.projectId)
+                }
+            } catch AuthError.serverError(_, let message)
+                where current == server?.id && missingOrganizationFields(message) {
+                legacySessions = true
+            }
+        }
+        let data = try await execute(MoltisAPI.FetchLegacySessionsQuery(), operationName: "FetchLegacySessions")
         return data.sessions.list.map { mapSession($0.fragments.sessionFields) }
     }
 
     func searchSessions(query searchQuery: String) async throws -> [GQLSession] {
+        if !legacySessions {
+            let current = server?.id
+            do {
+                let data = try await execute(
+                    MoltisAPI.SearchSessionsQuery(query: searchQuery),
+                    operationName: "SearchSessions"
+                )
+                return data.sessions.search.map {
+                    mapSession($0.fragments.sessionFields, pinned: $0.pinned, projectId: $0.projectId)
+                }
+            } catch AuthError.serverError(_, let message)
+                where current == server?.id && missingOrganizationFields(message) {
+                legacySessions = true
+            }
+        }
         let data = try await execute(
-            MoltisAPI.SearchSessionsQuery(query: searchQuery),
-            operationName: "SearchSessions"
+            MoltisAPI.SearchLegacySessionsQuery(query: searchQuery),
+            operationName: "SearchLegacySessions"
         )
         return data.sessions.search.map { mapSession($0.fragments.sessionFields) }
     }
@@ -147,19 +181,28 @@ actor MoltisGraphQLClient {
         }
     }
 
-    private func mapSession(_ s: MoltisAPI.SessionFields) -> GQLSession {
-        let key = s.key ?? ""
+    private func missingOrganizationFields(_ message: String) -> Bool {
+        message.contains("SessionEntry") && message.contains("field")
+            && (message.contains("pinned") || message.contains("projectId"))
+    }
+
+    private func mapSession(
+        _ entry: MoltisAPI.SessionFields, pinned: Bool? = nil, projectId: String? = nil
+    ) -> GQLSession {
+        let key = entry.key ?? ""
         return GQLSession(
-            id: s.id ?? key,
+            id: entry.id ?? key,
             key: key,
-            label: s.label,
-            model: s.model,
-            preview: s.preview,
-            createdAt: s.createdAt,
-            updatedAt: s.updatedAt,
-            messageCount: s.messageCount,
-            lastSeenMessageCount: s.lastSeenMessageCount,
-            archived: s.archived
+            label: entry.label,
+            model: entry.model,
+            preview: entry.preview,
+            createdAt: entry.createdAt,
+            updatedAt: entry.updatedAt,
+            messageCount: entry.messageCount,
+            lastSeenMessageCount: entry.lastSeenMessageCount,
+            archived: entry.archived,
+            pinned: pinned,
+            projectId: projectId
         )
     }
 
@@ -174,19 +217,14 @@ actor MoltisGraphQLClient {
     }
 
     func updateUserLocation(latitude: Double, longitude: Double) async throws -> Bool {
-        let payload: [String: Any] = [
-            "user_location": [
-                "latitude": latitude,
-                "longitude": longitude
-            ]
-        ]
-        let payloadData = try JSONSerialization.data(withJSONObject: payload)
-        guard let payloadString = String(data: payloadData, encoding: .utf8) else {
-            throw AuthError.serverError(0, "Failed to encode location payload")
-        }
-
+        let payload = MoltisAPI.JSON.object([
+            "user_location": .object([
+                "latitude": .double(latitude),
+                "longitude": .double(longitude)
+            ])
+        ])
         let data = try await execute(
-            MoltisAPI.UpdateUserLocationMutation(input: payloadString),
+            MoltisAPI.UpdateUserLocationMutation(input: payload),
             operationName: "UpdateUserLocation"
         )
         return data.agents.updateIdentity.ok
@@ -206,6 +244,8 @@ struct GQLSession: Decodable, Identifiable, Equatable {
     let messageCount: Int?
     let lastSeenMessageCount: Int?
     let archived: Bool?
+    var pinned: Bool?
+    var projectId: String?
 }
 
 struct GQLModel: Decodable, Identifiable, Equatable {

@@ -34,21 +34,19 @@ pub(crate) const CEREBRAS_MODELS: &[(&str, &str)] =
     &[("llama-4-scout-17b-16e-instruct", "Llama 4 Scout (Cerebras)")];
 
 /// Known MiniMax models.
-/// See: <https://platform.minimax.io/docs/api-reference/text-anthropic-api>
+/// See: <https://platform.minimax.io/docs/api-reference/text-openai-api>
 pub(crate) const MINIMAX_MODELS: &[(&str, &str)] = &[
+    ("MiniMax-M3.1-Flash", "MiniMax M3.1 Flash"),
     ("MiniMax-M3", "MiniMax M3"),
-    ("MiniMax-M2.7", "MiniMax M2.7"),
-    ("MiniMax-M2.7-highspeed", "MiniMax M2.7 Highspeed"),
-    ("MiniMax-M2.5", "MiniMax M2.5"),
-    ("MiniMax-M2.5-highspeed", "MiniMax M2.5 Highspeed"),
-    ("MiniMax-M2.1", "MiniMax M2.1"),
-    ("MiniMax-M2.1-highspeed", "MiniMax M2.1 Highspeed"),
-    ("MiniMax-M2", "MiniMax M2"),
 ];
 
 /// Known Z.AI (Zhipu) models.
 /// See: <https://docs.z.ai/api-reference/llm/chat-completion>
 pub(crate) const ZAI_MODELS: &[(&str, &str)] = &[
+    ("glm-5.3", "GLM-5.3"),
+    ("glm-5.3-flash", "GLM-5.3 Flash"),
+    ("glm-5.3-flashx", "GLM-5.3 FlashX"),
+    ("glm-5.2", "GLM-5.2"),
     ("glm-5", "GLM-5"),
     ("glm-4.7", "GLM-4.7"),
     ("glm-4.7-flash", "GLM-4.7 Flash"),
@@ -75,8 +73,10 @@ const FIREWORKS_KIMI_ROUTER_PREFIXES: &[&str] = &[
 ];
 
 /// Known Fireworks models.
+/// Kimi K2.6 is on-demand only; Kimi K3 is the serverless replacement.
+/// See: <https://fireworks.ai/models/fireworks/kimi-k3>
 pub(crate) const FIREWORKS_MODELS: &[(&str, &str)] = &[
-    ("accounts/fireworks/models/kimi-k2p6", "Kimi K2.6"),
+    ("accounts/fireworks/models/kimi-k3", "Kimi K3"),
     ("accounts/fireworks/models/gpt-oss-120b", "GPT OSS 120B"),
 ];
 
@@ -115,6 +115,7 @@ pub(crate) const DEEPINFRA_MODELS: &[(&str, &str)] = &[
 
 /// Known DeepSeek models.
 pub(crate) const DEEPSEEK_MODELS: &[(&str, &str)] = &[
+    ("deepseek-flash", "DeepSeek Flash"),
     ("deepseek-v4-flash", "DeepSeek V4 Flash"),
     ("deepseek-v4-pro", "DeepSeek V4 Pro"),
     ("deepseek-chat", "DeepSeek Chat"),
@@ -223,6 +224,9 @@ pub(crate) const OPENAI_COMPAT_PROVIDERS: &[OpenAiCompatDef] = &[
         capabilities: OpenAiProviderCapabilities {
             supports_user_name: false,
             system_message_rewrite: SystemMessageRewriteStrategy::InlineIntoFirstUser,
+            // Flash can omit thinking on simple tool calls. Replay reasoning
+            // when present, without synthesizing it from visible text.
+            optional_reasoning_content_model_prefixes: &["minimax-m3.1-flash"],
             ..OpenAiProviderCapabilities::DEFAULT
         },
         ..OpenAiCompatDef::DEFAULT
@@ -246,6 +250,11 @@ pub(crate) const OPENAI_COMPAT_PROVIDERS: &[OpenAiCompatDef] = &[
         env_base_url_key: "Z_BASE_URL",
         default_base_url: "https://api.z.ai/api/paas/v4",
         models: ZAI_MODELS,
+        capabilities: OpenAiProviderCapabilities {
+            reasoning_effort_policy: ReasoningEffortPolicy::Zai,
+            optional_reasoning_content_model_prefixes: &["glm-5.3", "glm-5.2"],
+            ..OpenAiProviderCapabilities::DEFAULT
+        },
         ..OpenAiCompatDef::DEFAULT
     },
     OpenAiCompatDef {
@@ -254,6 +263,11 @@ pub(crate) const OPENAI_COMPAT_PROVIDERS: &[OpenAiCompatDef] = &[
         env_base_url_key: "Z_CODE_BASE_URL",
         default_base_url: "https://api.z.ai/api/coding/paas/v4",
         models: ZAI_MODELS,
+        capabilities: OpenAiProviderCapabilities {
+            reasoning_effort_policy: ReasoningEffortPolicy::Zai,
+            optional_reasoning_content_model_prefixes: &["glm-5.3", "glm-5.2"],
+            ..OpenAiProviderCapabilities::DEFAULT
+        },
         ..OpenAiCompatDef::DEFAULT
     },
     OpenAiCompatDef {
@@ -296,7 +310,10 @@ pub(crate) const OPENAI_COMPAT_PROVIDERS: &[OpenAiCompatDef] = &[
         models: DEEPSEEK_MODELS,
         capabilities: OpenAiProviderCapabilities {
             reasoning_effort_policy: ReasoningEffortPolicy::DeepSeek,
-            reasoning_content_model_prefixes: &["deepseek-v4"],
+            reasoning_content_model_prefixes: &["deepseek-v4", "deepseek-flash"],
+            // Thinking with tools requires replay on all assistant turns,
+            // including preceding answers that did not call a tool.
+            optional_reasoning_content_model_prefixes: &["deepseek-v4", "deepseek-flash"],
             ..OpenAiProviderCapabilities::DEFAULT
         },
         ..OpenAiCompatDef::DEFAULT
@@ -418,18 +435,25 @@ mod tests {
 
     #[test]
     fn minimax_catalog_starts_with_target_models() {
-        assert_eq!(&MINIMAX_MODELS[..2], &[
+        assert_eq!(MINIMAX_MODELS, &[
+            ("MiniMax-M3.1-Flash", "MiniMax M3.1 Flash"),
             ("MiniMax-M3", "MiniMax M3"),
-            ("MiniMax-M2.7", "MiniMax M2.7"),
         ]);
     }
 
     #[test]
-    fn openai_catalog_includes_gpt_5_6_models() {
+    fn openai_catalog_includes_gpt_5_6_and_gpt_6_models() {
         let models = crate::openai::default_model_catalog();
         let ids: Vec<&str> = models.iter().map(|model| model.id.as_str()).collect();
 
-        for model_id in ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"] {
+        for model_id in [
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6-luna",
+            "gpt-5.6-sol",
+            "gpt-5.6-terra",
+            "gpt-5.6-luna",
+        ] {
             assert!(
                 ids.contains(&model_id),
                 "missing {model_id} in OpenAI defaults"
@@ -504,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    fn deepseek_preserves_reasoning_content_only_for_v4_tool_replay() {
+    fn deepseek_preserves_reasoning_for_current_and_legacy_models() {
         let deepseek = OPENAI_COMPAT_PROVIDERS
             .iter()
             .find(|d| d.config_name == "deepseek")
@@ -516,8 +540,15 @@ mod tests {
                 .default_reasoning_content_on_tool_messages
         );
         assert_eq!(deepseek.capabilities.reasoning_content_model_prefixes, &[
-            "deepseek-v4"
+            "deepseek-v4",
+            "deepseek-flash"
         ]);
+        assert_eq!(
+            deepseek
+                .capabilities
+                .optional_reasoning_content_model_prefixes,
+            deepseek.capabilities.reasoning_content_model_prefixes
+        );
     }
 
     #[test]
@@ -603,6 +634,9 @@ mod tests {
 
         assert!(matches("accounts/fireworks/routers/kimi-k2p5-turbo"));
         assert!(matches("accounts/fireworks/models/kimi-k2p6"));
+        assert!(matches("accounts/fireworks/models/kimi-k3"));
+        assert!(matches("accounts/fireworks/routers/kimi-k3-fast"));
+        assert!(matches("accounts/fireworks/routers/kimi-k3-us"));
         assert!(!matches("accounts/fireworks/models/gpt-oss-120b"));
 
         // non_strict_tools_model_prefixes should use the same prefixes

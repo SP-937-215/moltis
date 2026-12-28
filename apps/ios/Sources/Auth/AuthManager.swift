@@ -274,7 +274,7 @@ final class AuthManager: ObservableObject {
         if let activeId = UserDefaults.standard.string(forKey: activeServerKey),
            let uuid = UUID(uuidString: activeId),
            let server = servers.first(where: { $0.id == uuid }),
-           server.apiKey != nil {
+           server.hasCredential {
             activeServer = server
         }
     }
@@ -344,7 +344,7 @@ final class AuthManager: ObservableObject {
         let apiKey = try await createApiKey(baseURL: baseURL, sessionCookie: sessionCookie)
 
         // 3. Save the server
-        let server = ServerConnection(name: serverName, url: serverURL)
+        let server = savedServer(name: serverName, url: baseURL)
         server.saveApiKey(apiKey)
         upsertAndActivate(server)
 
@@ -370,7 +370,7 @@ final class AuthManager: ObservableObject {
         let apiKey = try await createApiKey(baseURL: baseURL, sessionCookie: sessionCookie)
 
         // 3. Save the server.
-        let server = ServerConnection(name: serverName, url: serverURL)
+        let server = savedServer(name: serverName, url: baseURL)
         server.saveApiKey(apiKey)
         upsertAndActivate(server)
 
@@ -401,7 +401,7 @@ final class AuthManager: ObservableObject {
             throw AuthError.invalidCredentials
         }
 
-        let server = ServerConnection(name: serverName, url: serverURL)
+        let server = savedServer(name: serverName, url: baseURL)
         server.saveApiKey(apiKey)
         upsertAndActivate(server)
 
@@ -409,9 +409,29 @@ final class AuthManager: ObservableObject {
         return server
     }
 
+    /// Saves a newly provisioned cloud server and its Keychain API key.
+    @discardableResult
+    func saveCloudServer(
+        serverURL: URL,
+        apiKey: String,
+        serverName: String,
+        activate: Bool = true
+    ) -> ServerConnection {
+        let baseURL = ServerConnection.normalizedURL(serverURL)
+        let server = savedServer(name: serverName, url: baseURL)
+        server.saveApiKey(apiKey)
+        if activate {
+            upsertAndActivate(server)
+        } else {
+            upsertOnly(server)
+        }
+        logger.info("Saved cloud server \(serverURL.absoluteString)")
+        return server
+    }
+
     /// Switch to a different saved server.
     func switchServer(_ server: ServerConnection) {
-        guard server.apiKey != nil else { return }
+        guard server.hasCredential else { return }
         activeServer = server
         saveServers()
     }
@@ -445,10 +465,12 @@ final class AuthManager: ObservableObject {
 
     /// Remove a saved server and its API key.
     func removeServer(_ server: ServerConnection) {
+        SessionNotifications.clear(serverID: server.id)
+        SavedSessionSelection(serverID: server.id).remove()
         server.deleteApiKey()
         servers.removeAll { $0.id == server.id }
         if activeServer?.id == server.id {
-            activeServer = servers.first(where: { $0.apiKey != nil })
+            activeServer = servers.first(where: { $0.hasCredential })
         }
         saveServers()
     }
@@ -459,11 +481,24 @@ final class AuthManager: ObservableObject {
         UserDefaults.standard.removeObject(forKey: activeServerKey)
     }
 
-    // MARK: - Private helpers
+    func activatePair(_ server: ServerConnection) {
+        guard server.isRelay, server.url.scheme == "moltis-relay", server.hasCredential else { return }
+        upsertAndActivate(server)
+    }
+}
 
-    private func upsertAndActivate(_ server: ServerConnection) {
+extension AuthManager {
+    private func savedServer(name: String, url: URL) -> ServerConnection {
+        if var saved = servers.first(where: { ServerConnection.normalizedURL($0.url) == url }) {
+            saved.name = name
+            return saved
+        }
+        return ServerConnection(name: name, url: url)
+    }
+
+    private func upsertOnly(_ server: ServerConnection) {
         var serverToPersist = server
-        if let idx = servers.firstIndex(where: { $0.url == server.url }) {
+        if let idx = servers.firstIndex(where: { $0.id == server.id }) {
             if serverToPersist.emoji == nil {
                 serverToPersist.emoji = servers[idx].emoji
             }
@@ -471,7 +506,16 @@ final class AuthManager: ObservableObject {
         } else {
             servers.append(serverToPersist)
         }
-        activeServer = serverToPersist
+        saveServers()
+    }
+
+    private func upsertAndActivate(_ server: ServerConnection) {
+        upsertOnly(server)
+        if let stored = servers.first(where: { $0.id == server.id }) {
+            activeServer = stored
+        } else {
+            activeServer = server
+        }
         saveServers()
     }
 
@@ -658,7 +702,7 @@ final class AuthManager: ObservableObject {
 
         let body: [String: Any] = [
             "label": "Moltis iOS (\(UIDevice.current.name))",
-            "scopes": ["operator.read", "operator.write"]
+            "scopes": ["operator.read", "operator.write", "operator.approvals"]
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 

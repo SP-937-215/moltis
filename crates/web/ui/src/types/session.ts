@@ -29,12 +29,13 @@ export interface SessionMeta {
 	sandbox_backend?: string | null;
 	worktree_branch?: string;
 	channelBinding?: ChannelBinding | null;
-	activeChannel?: string;
+	activeChannel?: boolean | string;
 	parentSessionKey?: string | null;
 	forkPoint?: number | null;
 	mcpDisabled?: boolean;
 	preview?: string | null;
 	archived?: boolean;
+	pinned?: boolean;
 	/** Snake_case form emitted by the server. */
 	agent_id?: string;
 	/** CamelCase alias emitted alongside agent_id. */

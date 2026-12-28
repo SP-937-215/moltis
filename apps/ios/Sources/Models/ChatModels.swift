@@ -22,8 +22,10 @@ enum ChatMessageRole: String, Codable {
 
 struct ChatMessage: Identifiable, Equatable {
     let id: UUID
+    var runID: String?
     var role: ChatMessageRole
     var text: String
+    var attachments: [String] = []
     let createdAt: Date
     var isStreaming: Bool
     var provider: String?
@@ -31,9 +33,36 @@ struct ChatMessage: Identifiable, Equatable {
     var inputTokens: Int?
     var outputTokens: Int?
     var durationMs: Int?
+    var toolCalls: [ToolCallInfo] = []
+    var thinkingText: String?
+
+    init?(history dict: [String: Any]) {
+        guard let roleStr = dict["role"] as? String,
+              let role = ChatMessageRole(rawValue: roleStr) else { return nil }
+        let blocks = dict["content"] as? [[String: Any]]
+        let parts = blocks?.compactMap { $0["text"] as? String }
+        guard let text = dict["content"] as? String ?? parts?.joined(separator: "\n") else { return nil }
+        self.init(
+            runID: dict["run_id"] as? String,
+            role: role,
+            text: text,
+            provider: dict["provider"] as? String,
+            model: dict["model"] as? String,
+            inputTokens: dict["inputTokens"] as? Int,
+            outputTokens: dict["outputTokens"] as? Int,
+            durationMs: dict["durationMs"] as? Int,
+            thinkingText: dict["thinking"] as? String ?? dict["thinkingText"] as? String
+        )
+        let documents = dict["documents"] as? [[String: Any]] ?? []
+        attachments = documents.compactMap { $0["display_name"] as? String }
+        for block in blocks ?? [] where block["type"] as? String == "image_url" {
+            attachments.append("Image")
+        }
+    }
 
     init(
         id: UUID = UUID(),
+        runID: String? = nil,
         role: ChatMessageRole,
         text: String,
         createdAt: Date = Date(),
@@ -42,9 +71,12 @@ struct ChatMessage: Identifiable, Equatable {
         model: String? = nil,
         inputTokens: Int? = nil,
         outputTokens: Int? = nil,
-        durationMs: Int? = nil
+        durationMs: Int? = nil,
+        toolCalls: [ToolCallInfo] = [],
+        thinkingText: String? = nil
     ) {
         self.id = id
+        self.runID = runID
         self.role = role
         self.text = text
         self.createdAt = createdAt
@@ -54,13 +86,15 @@ struct ChatMessage: Identifiable, Equatable {
         self.inputTokens = inputTokens
         self.outputTokens = outputTokens
         self.durationMs = durationMs
+        self.toolCalls = toolCalls
+        self.thinkingText = thinkingText
     }
 }
 
 // MARK: - Chat session
 
 struct ChatSession: Identifiable, Equatable {
-    let id: UUID
+    var id: String { key }
     let key: String
     var title: String
     var preview: String?
@@ -69,9 +103,10 @@ struct ChatSession: Identifiable, Equatable {
     var unreadCount: Int
     var model: String?
     var archived: Bool
+    var pinned = false
+    var projectId: String?
 
     init(
-        id: UUID = UUID(),
         key: String = "main",
         title: String,
         preview: String? = nil,
@@ -79,9 +114,10 @@ struct ChatSession: Identifiable, Equatable {
         messageCount: Int = 0,
         unreadCount: Int = 0,
         model: String? = nil,
-        archived: Bool = false
+        archived: Bool = false,
+        pinned: Bool = false,
+        projectId: String? = nil
     ) {
-        self.id = id
         self.key = key
         self.title = title
         self.preview = preview
@@ -90,6 +126,8 @@ struct ChatSession: Identifiable, Equatable {
         self.unreadCount = unreadCount
         self.model = model
         self.archived = archived
+        self.pinned = pinned
+        self.projectId = projectId
     }
 
     /// Convert epoch-millisecond timestamp to Date.
@@ -110,7 +148,9 @@ struct ChatSession: Identifiable, Equatable {
             messageCount: total,
             unreadCount: max(0, total - seen),
             model: gql.model,
-            archived: gql.archived ?? false
+            archived: gql.archived ?? false,
+            pinned: gql.pinned ?? false,
+            projectId: gql.projectId
         )
     }
 }
@@ -134,5 +174,18 @@ struct ModelInfo: Identifiable, Equatable {
             provider: gql.provider ?? "unknown",
             tier: gql.tier
         )
+    }
+}
+
+struct PeekResult {
+    let active: Bool
+    let thinkingText: String?
+    let toolCallNames: [String]
+
+    init(_ payload: [String: Any]) {
+        active = payload["active"] as? Bool ?? false
+        thinkingText = active ? payload["thinkingText"] as? String : nil
+        let tools = payload["toolCalls"] as? [[String: Any]] ?? []
+        toolCallNames = active ? tools.compactMap { $0["name"] as? String } : []
     }
 }

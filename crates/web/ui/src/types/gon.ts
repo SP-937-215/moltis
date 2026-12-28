@@ -211,6 +211,8 @@ export interface UpdateAvailability {
 	available: boolean;
 	latest_version?: string;
 	release_url?: string;
+	in_container?: boolean;
+	update_command?: string;
 }
 
 // ── GonData ─────────────────────────────────────────────────
@@ -249,6 +251,7 @@ export interface GonData {
 	openclaw_detected: boolean;
 	claude_detected: boolean;
 	codex_detected: boolean;
+	exports_detected: boolean;
 	hermes_detected: boolean;
 	sessions_recent: SessionMeta[];
 	agents: unknown[];
