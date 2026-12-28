@@ -1,6 +1,7 @@
 //! HTTP JSON-RPC client for signal-cli daemon mode.
 
 use {
+    futures::StreamExt,
     reqwest::{Client, Response},
     serde::{Deserialize, Serialize, de::DeserializeOwned},
     serde_json::{Value, json},
@@ -103,6 +104,84 @@ impl SignalClient {
         params: Value,
     ) -> moltis_channels::Result<Value> {
         self.rpc(base_url, method, params).await
+    }
+
+    /// JSON-RPC call returning `Value` whose response body is capped while
+    /// streaming. Used for attachment fetches so an understated sender size
+    /// cannot force an unbounded allocation.
+    pub async fn rpc_value_limited(
+        &self,
+        base_url: &str,
+        method: &str,
+        params: Value,
+        max_body_bytes: usize,
+    ) -> moltis_channels::Result<Value> {
+        let url = format!("{}/api/v1/rpc", base_url.trim_end_matches('/'));
+        let body = RpcRequest {
+            jsonrpc: "2.0",
+            method,
+            params,
+            id: Uuid::new_v4().to_string(),
+        };
+
+        let res = self
+            .http
+            .post(url)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| moltis_channels::Error::external("signal-cli rpc", e))?;
+        let status = res.status();
+        if !status.is_success() {
+            return Err(moltis_channels::Error::unavailable(format!(
+                "signal-cli RPC {method} failed with HTTP {status}"
+            )));
+        }
+        if let Some(length) = res.content_length()
+            && length > max_body_bytes as u64
+        {
+            return Err(moltis_channels::Error::unavailable(format!(
+                "signal-cli RPC {method} response too large ({length} bytes)"
+            )));
+        }
+
+        let mut stream = res.bytes_stream();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            let chunk =
+                chunk.map_err(|e| moltis_channels::Error::external("signal-cli rpc body", e))?;
+            if bytes.len().saturating_add(chunk.len()) > max_body_bytes {
+                return Err(moltis_channels::Error::unavailable(format!(
+                    "signal-cli RPC {method} response exceeds {max_body_bytes} bytes"
+                )));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+
+        if bytes.iter().all(u8::is_ascii_whitespace) {
+            return serde_json::from_value(json!({}))
+                .map_err(|e| moltis_channels::Error::external("signal-cli empty rpc response", e));
+        }
+
+        let parsed: RpcResponse<Value> = serde_json::from_slice(&bytes).map_err(|e| {
+            moltis_channels::Error::external("signal-cli malformed rpc response", e)
+        })?;
+        if let Some(error) = parsed.error {
+            let code = error
+                .code
+                .map_or_else(|| "unknown".to_string(), |v| v.to_string());
+            let message = error
+                .message
+                .unwrap_or_else(|| "Signal RPC error".to_string());
+            return Err(moltis_channels::Error::unavailable(format!(
+                "signal-cli RPC {method} error {code}: {message}"
+            )));
+        }
+        parsed.result.ok_or_else(|| {
+            moltis_channels::Error::unavailable(format!(
+                "signal-cli RPC {method} returned no result"
+            ))
+        })
     }
 
     pub async fn rpc<T>(

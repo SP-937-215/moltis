@@ -310,7 +310,24 @@ async fn run_event_loop(
                                     let text = String::from_utf8_lossy(&chunk);
                                     for event in parser.push(&text) {
                                         if let Some(data) = event.data {
-                                            handle_sse_data(&data, &client, &config, &otp, &account_id, &event_sink).await;
+                                            let event_client = client.clone();
+                                            let event_config = Arc::clone(&config);
+                                            let event_otp = Arc::clone(&otp);
+                                            let event_account_id = account_id.clone();
+                                            let event_sink = Arc::clone(&event_sink);
+                                            let event_cancel = cancel.clone();
+                                            tokio::spawn(async move {
+                                                handle_sse_data(
+                                                    &data,
+                                                    &event_client,
+                                                    &event_config,
+                                                    &event_otp,
+                                                    &event_account_id,
+                                                    &event_sink,
+                                                    &event_cancel,
+                                                )
+                                                .await;
+                                            });
                                         }
                                     }
                                 },
@@ -356,10 +373,14 @@ async fn handle_sse_data(
     otp: &Arc<Mutex<moltis_channels::otp::OtpState>>,
     account_id: &str,
     event_sink: &Arc<dyn ChannelEventSink>,
+    cancel: &CancellationToken,
 ) {
     match serde_json::from_str::<Value>(data) {
         Ok(value) => {
-            crate::inbound::handle_event(&value, client, config, otp, account_id, event_sink).await;
+            crate::inbound::handle_event(
+                &value, client, config, otp, account_id, event_sink, cancel,
+            )
+            .await;
         },
         Err(e) => {
             tracing::debug!(account_id, "Signal SSE event was not JSON: {e}");

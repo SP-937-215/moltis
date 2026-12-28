@@ -91,9 +91,12 @@ pub fn extension_for_mime(mime: &str) -> &str {
         "image/webp" => "webp",
         "image/x-portable-pixmap" => "ppm",
         // Audio / Video
-        "audio/ogg" => "ogg",
+        "audio/ogg" | "audio/opus" => "ogg",
         "audio/mpeg" => "mp3",
+        "audio/mp4" | "audio/x-m4a" => "m4a",
+        "audio/aac" => "aac",
         "audio/webm" => "webm",
+        "audio/wav" | "audio/x-wav" => "wav",
         "video/mp4" => "mp4",
         // Documents
         "application/pdf" => "pdf",

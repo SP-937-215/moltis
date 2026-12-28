@@ -70,8 +70,33 @@ list. It is included by default.
 | `otp_cooldown_secs` | no | `300` | Cooldown after 3 failed OTP attempts |
 | `text_chunk_limit` | no | `4000` | Maximum UTF-8 bytes per outbound text chunk |
 
-## Current Limits
+## Attachments
 
-Signal support currently handles text DMs and group text messages. Outbound
-media uses the text fallback, and inbound attachments are surfaced as an
-attachment placeholder until attachment ingestion is added.
+Inbound attachments are fetched from the signal-cli daemon with the
+`getAttachment` JSON-RPC method. The daemon must not be started with
+`--ignore-attachments`, because `getAttachment` only returns attachments the
+daemon has already downloaded.
+
+- Documents are saved to the session's media directory and handed to the agent
+  like Telegram or WhatsApp documents. Filenames are sanitized before storage
+  and clipped before appearing in prompt notes; MIME types are normalized.
+- Images are optimized and sent to the model as multimodal image attachments.
+  The original is also saved as a document so the host Docling job and inbox
+  pipeline can extract photographed documents. If optimization fails, the
+  model receives the original bytes.
+- Voice notes and other audio are saved as `voice-sig-<id>.<ext>` and
+  transcribed when STT is configured. That prefix matches the host inbox and
+  Docling skip filters, so audio is not filed as a document. Without STT, the
+  message gets a note that transcription is unavailable.
+- Files over 20 MiB are skipped with a note in the message. The limit is
+  enforced while streaming the RPC response, not after buffering. At most 10
+  attachments per message are processed; extras are skipped with a note.
+- `text/x-signal-plain` fragments are ignored: Signal splits long messages
+  into a body plus that fragment, and signal-cli restores the body in
+  `dataMessage.message`.
+- View-once messages are ignored and never downloaded.
+
+Each Signal event is handled independently so an attachment download does not
+block the SSE stream, and in-flight downloads stop when the account stops.
+
+Outbound media still uses the text fallback and does not upload files yet.
