@@ -1,0 +1,817 @@
+<!DOCTYPE html><html lang="en" data-theme="light" data-theme-choice="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for Moltis, a secure persistent personal agent server."><meta name="theme-color" content="#f7f7f5"><title>Desktop App - Moltis Docs</title><script>
+      const storedTheme = localStorage.getItem('moltis-docs-theme') || 'auto'
+      const media = window.matchMedia('(prefers-color-scheme: dark)')
+      const resolvedTheme = storedTheme === 'auto' ? (media.matches ? 'dark' : 'light') : storedTheme
+      document.documentElement.dataset.theme = resolvedTheme
+      document.documentElement.dataset.themeChoice = storedTheme
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolvedTheme === 'dark' ? '#111214' : '#f7f7f5')
+    </script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:opsz,wght@14..32,400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/_astro/Docs.CAMaEg-2.css"></head><body><div class="site-shell"><header class="topbar"><button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button><a class="brand" href="/index.html" aria-label="Moltis documentation home"><img class="brand-mark" src="/moltis-icon.svg" alt="" width="30" height="30" aria-hidden="true"><span>Moltis</span></a><nav class="topnav" aria-label="Primary"><a href="/quickstart.html">Quickstart</a><a href="/providers.html">Providers</a><a href="/security.html">Security</a><a href="https://github.com/moltis-org/moltis">GitHub</a></nav><div class="theme-toggle" role="group" aria-label="Theme"><button type="button" data-theme-option="auto" aria-label="Use system theme">A</button><button type="button" data-theme-option="light" aria-label="Use light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path></svg></button><button type="button" data-theme-option="dark" aria-label="Use dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A7.5 7.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path></svg></button></div></header><div class="mobile-scrim"></div><aside class="sidebar" aria-label="Documentation navigation"><div class="sidebar-search"><label class="search-label" for="docs-search">Search docs</label><input id="docs-search" type="search" placeholder="Search pages..." autocomplete="off"><div id="search-results" class="search-results" hidden></div></div><section class="sidebar-section"><h2>Start</h2><ol><li class="depth-0"><a href="/index.html">Introduction</a></li></ol></section><section class="sidebar-section"><h2>Getting Started</h2><ol><li class="depth-0"><a href="/quickstart.html">Quickstart</a></li><li class="depth-0"><a href="/installation.html">Installation</a></li><li class="depth-0"><a href="/comparison.html">Comparison</a></li><li class="depth-0"><a href="/configuration.html">Configuration</a></li><li class="depth-1"><a href="/upstream-proxy.html">Upstream Proxy</a></li><li class="depth-1"><a href="/configuration-reference.html">Configuration Reference</a></li><li class="depth-0"><a href="/local-validation.html">Local Validation</a></li><li class="depth-0"><a href="/e2e-testing.html">End-to-End Testing</a></li></ol></section><section class="sidebar-section"><h2>Features</h2><ol><li class="depth-0"><a href="/providers.html">LLM Providers</a></li><li class="depth-1"><a href="/choosing-a-provider.html">Choosing a Provider</a></li><li class="depth-1"><a href="/anthropic-oauth.html">Anthropic OAuth (FAQ)</a></li><li class="depth-0"><a href="/mcp.html">MCP Servers</a></li><li class="depth-0"><a href="/external-agents.html">External Agents</a></li><li class="depth-1"><a href="/acp-server.html">Moltis as an ACP Agent</a></li><li class="depth-0"><a href="/memory.html">Memory</a></li><li class="depth-1"><a href="/memory-surfaces.html">Memory Surfaces</a></li><li class="depth-1"><a href="/memory-comparison.html">Moltis vs OpenClaw</a></li><li class="depth-0"><a href="/managed-files.html">Managed Files</a></li><li class="depth-0"><a href="/hooks.html">Hooks</a></li><li class="depth-0"><a href="/local-llm.html">Local LLMs</a></li><li class="depth-0"><a href="/sandbox.html">Sandbox</a></li><li class="depth-1"><a href="/trusted-network.html">Trusted Network</a></li><li class="depth-0"><a href="/voice.html">Voice</a></li><li class="depth-0"><a href="/remote-access.html">Remote Access</a></li><li class="depth-0"><a class="active" href="/desktop-app.html">Desktop App</a></li><li class="depth-1"><a href="/moltis-v2-roadmap.html">Moltis v2 Roadmap</a></li><li class="depth-0"><a href="/channels.html">Channels</a></li><li class="depth-1"><a href="/telegram.html">Telegram</a></li><li class="depth-1"><a href="/teams.html">Microsoft Teams</a></li><li class="depth-1"><a href="/discord.html">Discord</a></li><li class="depth-1"><a href="/slack.html">Slack</a></li><li class="depth-1"><a href="/matrix.html">Matrix</a></li><li class="depth-1"><a href="/whatsapp.html">WhatsApp</a></li><li class="depth-1"><a href="/nostr.html">Nostr</a></li><li class="depth-1"><a href="/signal.html">Signal</a></li><li class="depth-1"><a href="/channels/telephony.html">Telephony (Phone Calls)</a></li><li class="depth-0"><a href="/browser-automation.html">Browser Automation</a></li><li class="depth-0"><a href="/connectors.html">Connectors</a></li><li class="depth-1"><a href="/email-connectors.html">Email Connectors</a></li><li class="depth-0"><a href="/caldav.html">CalDAV (Calendars)</a></li><li class="depth-0"><a href="/graphql.html">GraphQL API</a></li><li class="depth-0"><a href="/session-state.html">Session State</a></li><li class="depth-0"><a href="/commands.html">Slash Commands</a></li><li class="depth-0"><a href="/modes.html">Modes</a></li><li class="depth-0"><a href="/session-branching.html">Session Branching</a></li><li class="depth-0"><a href="/checkpoints.html">Checkpoints</a></li><li class="depth-0"><a href="/compaction.html">Compaction</a></li><li class="depth-0"><a href="/tools-fs.html">Filesystem Tools</a></li><li class="depth-0"><a href="/scheduling.html">Scheduling (Cron Jobs)</a></li><li class="depth-0"><a href="/webhooks.html">Webhooks</a></li><li class="depth-0"><a href="/skill-tools.html">Skill Self-Extension</a></li><li class="depth-0"><a href="/android.html">Android sessions</a></li><li class="depth-0"><a href="/mobile-pwa.html">Mobile PWA</a></li><li class="depth-0"><a href="/native-swift-embedding.html">Native Swift Embedding (POC)</a></li><li class="depth-0"><a href="/macos-app-ffi-bridge.html">macOS App FFI Bridge (WIP)</a></li><li class="depth-0"><a href="/openclaw-import.html">OpenClaw Import</a></li><li class="depth-0"><a href="/nodes.html">Multi-Node</a></li><li class="depth-0"><a href="/service.html">Service Management</a></li></ol></section><section class="sidebar-section"><h2>Security</h2><ol><li class="depth-0"><a href="/authentication.html">Authentication</a></li><li class="depth-0"><a href="/vault.html">Encryption at Rest (Vault)</a></li><li class="depth-0"><a href="/security.html">Security Architecture</a></li><li class="depth-0"><a href="/skills-security.html">Third-Party Skills Security</a></li><li class="depth-0"><a href="/release-verification.html">Release Verification</a></li></ol></section><section class="sidebar-section"><h2>Deployment</h2><ol><li class="depth-0"><a href="/docker.html">Docker</a></li><li class="depth-0"><a href="/cloud-deploy.html">Cloud Deploy</a></li><li class="depth-0"><a href="/sandbox-remote.html">Remote Sandboxes</a></li><li class="depth-0"><a href="/deploy-vps.html">VPS Deployment</a></li></ol></section><section class="sidebar-section"><h2>Architecture</h2><ol><li class="depth-0"><a href="/system-prompt.html">System Prompt</a></li><li class="depth-0"><a href="/frontend.html">Frontend</a></li><li class="depth-0"><a href="/streaming.html">Streaming</a></li><li class="depth-0"><a href="/sqlite-migration.html">SQLite Migrations</a></li><li class="depth-0"><a href="/metrics-and-tracing.html">Metrics &amp; Tracing</a></li><li class="depth-0"><a href="/instrumentation.html">Instrumentation</a></li><li class="depth-0"><a href="/tool-registry.html">Tool Registry</a></li><li class="depth-0"><a href="/tool-policy.html">Tool Policy</a></li><li class="depth-0"><a href="/agent-presets.html">Agent Presets</a></li><li class="depth-0"><a href="/session-tools.html">Session Tools</a></li></ol></section><section class="sidebar-section"><h2>Reference</h2><ol><li class="depth-0"><a href="/changelog.html">Changelog</a></li></ol></section></aside><main class="page-grid"><article class="content-card"><div class="eyebrow">Features</div><h1 id="desktop-app">Desktop App</h1>
+<p>Moltis Desktop is a native client built with <a href="https://moonframe.dev">Moonframe</a>
+(Rust + GPU-accelerated UI + Luau mods) offering full feature parity with the
+Moltis web UI.</p>
+<p>When running locally, the app <strong>always talks to an independent background
+<code>moltis</code> daemon</strong> instead of embedding one in-process: closing or quitting the
+app never stops <code>moltis</code>, so your channels, cron jobs, webhooks, and other
+clients keep running uninterrupted.</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="mermaid" data-code="flowchart LR
+    App[Moltis Desktop / Remote] -- &#x22;WSS /ws/chat + REST /api/*&#x22; --> Local[(moltis background service)]
+    App -- &#x22;HTTPS (LAN, Tailscale, TOFU pin)&#x22; --> Remote[(moltis on another machine)]
+    App -- &#x22;ssh -L → 127.0.0.1:port&#x22; --> Tunnel[(moltis behind SSH)]"><code><span class="line"><span style="color:#D32F2F;--shiki-dark:#F97583">flowchart</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> LR</span></span>
+<span class="line"><span style="color:#24292EFF;--shiki-dark:#FFAB70">    App</span><span style="color:#D32F2F;--shiki-dark:#F97583">[</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">Moltis Desktop / Remote</span><span style="color:#D32F2F;--shiki-dark:#F97583">]</span><span style="color:#D32F2F;--shiki-dark:#F97583"> --</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> "WSS /ws/chat + REST /api/*" </span><span style="color:#D32F2F;--shiki-dark:#F97583">--></span><span style="color:#24292EFF;--shiki-dark:#FFAB70"> Local</span><span style="color:#D32F2F;--shiki-dark:#F97583">[(</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">moltis background service</span><span style="color:#D32F2F;--shiki-dark:#F97583">)]</span></span>
+<span class="line"><span style="color:#24292EFF;--shiki-dark:#FFAB70">    App </span><span style="color:#D32F2F;--shiki-dark:#F97583">--</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8"> "</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">HTTPS </span><span style="color:#D32F2F;--shiki-dark:#F97583">(</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">LAN, Tailscale, TOFU pin</span><span style="color:#D32F2F;--shiki-dark:#F97583">)</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">" </span><span style="color:#D32F2F;--shiki-dark:#F97583">--></span><span style="color:#24292EFF;--shiki-dark:#FFAB70"> Remote</span><span style="color:#D32F2F;--shiki-dark:#F97583">[(</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">moltis on another machine</span><span style="color:#D32F2F;--shiki-dark:#F97583">)]</span></span>
+<span class="line"><span style="color:#24292EFF;--shiki-dark:#FFAB70">    App </span><span style="color:#D32F2F;--shiki-dark:#F97583">--</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8"> "</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">ssh </span><span style="color:#D32F2F;--shiki-dark:#F97583">-</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">L </span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">→ </span><span style="color:#24292EFF;--shiki-dark:#FFAB70">127</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">.</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">0</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">.</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">0</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">.</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">1</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">:</span><span style="color:#24292EFF;--shiki-dark:#FFAB70">port</span><span style="color:#24292EFF;--shiki-dark:#E1E4E8">" </span><span style="color:#D32F2F;--shiki-dark:#F97583">--></span><span style="color:#24292EFF;--shiki-dark:#FFAB70"> Tunnel</span><span style="color:#D32F2F;--shiki-dark:#F97583">[(</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">moltis behind SSH</span><span style="color:#D32F2F;--shiki-dark:#F97583">)]</span></span></code></pre>
+<h2 id="two-modes">Two Modes</h2>
+<p>One codebase in <code>apps/desktop/</code> builds two native apps:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Mode</th><th>Build / Package</th><th>Local Daemon</th><th>Best For</th></tr></thead><tbody><tr><td><strong>All-in-One</strong> (<code>default</code>, <code>local-daemon</code>)</td><td><code>Moltis.app</code> / <code>moltis-desktop-*.AppImage</code></td><td>Bundles &#x26; manages a local <code>moltis</code> OS background service (<code>launchd</code> / <code>systemd --user</code>), plus native local terminal &#x26; remote servers</td><td>Primary workstation running Moltis locally and/or remotely</td></tr><tr><td><strong>Remote Assistant</strong> (<code>--no-default-features --features remote</code>)</td><td><code>Moltis Remote.app</code> / <code>moltis-remote-*.AppImage</code></td><td>Never compiled in or started; connects only to remote Moltis servers over HTTPS, LAN mDNS, or SSH tunnels</td><td>Lightweight native remote-control client for laptops/workstations talking to a server or homelab</td></tr></tbody></table>
+<p>You can also preview Remote Assistant mode at runtime with
+<code>MOLTIS_DESKTOP_MODE=remote</code>.</p>
+<h2 id="building-with-sheprd-relay">Building with Sheprd Relay</h2>
+<p>The All-in-One app can bundle the independent Unix transport. Use a local
+Sheprd checkout containing revision <code>137fec72cbeac8459009d87b2e22e0b7b372b632</code>,
+Python 3.12+ and Rust 1.99.0. The builder reads that revision from Git and
+uses the relay interoperability lockfile. For a universal app, build both
+architectures with <code>--target</code> and combine the two helpers with <code>lipo</code>.</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sh" data-code="python3 -B scripts/relay-smoke/build_host.py &#x22;$SHEPRD_CHECKOUT&#x22; &#x22;$PWD/target/moltis-relay&#x22;
+DESKTOP_RELAY_BIN=&#x22;$PWD/target/moltis-relay&#x22; scripts/package-desktop-macos.sh"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">python3</span><span style="color:#2B5581;--shiki-dark:#79B8FF"> -B</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> scripts/relay-smoke/build_host.py</span><span style="color:#22863A;--shiki-dark:#9ECBFF"> "</span><span style="color:#22863A;--shiki-dark:#E1E4E8">$SHEPRD_CHECKOUT</span><span style="color:#22863A;--shiki-dark:#9ECBFF">"</span><span style="color:#22863A;--shiki-dark:#9ECBFF"> "</span><span style="color:#22863A;--shiki-dark:#E1E4E8">$PWD</span><span style="color:#22863A;--shiki-dark:#9ECBFF">/target/moltis-relay"</span></span>
+<span class="line"><span style="color:#24292EFF;--shiki-dark:#E1E4E8">DESKTOP_RELAY_BIN</span><span style="color:#D32F2F;--shiki-dark:#F97583">=</span><span style="color:#22863A;--shiki-dark:#9ECBFF">"</span><span style="color:#22863A;--shiki-dark:#E1E4E8">$PWD</span><span style="color:#22863A;--shiki-dark:#9ECBFF">/target/moltis-relay"</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> scripts/package-desktop-macos.sh</span></span></code></pre>
+<p>Choose <strong>Use this Mac</strong> and open <strong>Remote access</strong> during model setup, or
+open <strong>Settings → General → Remote Access</strong> later. See <a href="/remote-access.html#sheprd-relay">pairing and access
+limits</a>. Builds without the helper still offer
+Tailscale. The Remote Assistant does not host a relay.</p>
+<h2 id="installing">Installing</h2>
+<p>For previews from <code>main</code>, choose a <a href="/installation.html#beta-builds">beta build</a>
+from <a href="https://github.com/moltis-org/moltis/releases">GitHub Releases</a>. Use the
+<code>moltis-desktop-</code> files for the All-in-One app. The separate Swift app has no
+<code>desktop-</code> prefix.</p>
+<h3 id="macos">macOS</h3>
+<p>Open the signed, notarized <code>moltis-desktop-&#x3C;version>-macos.dmg</code>. In the
+installer window, drag <strong>Moltis</strong> along the arrow to the
+<strong>Applications</strong> shortcut. Eject the image and open Moltis from
+Applications. The universal app includes the daemon and offers to install
+it as a per-user background service on first launch. The same app is also
+available as a ZIP.</p>
+<p>The separate Swift client also uses the name <code>Moltis.app</code>. If you keep both
+apps, rename one in Finder before dragging the other into Applications.</p>
+<h3 id="linux">Linux</h3>
+<p>Each release attaches AppImages for <code>x86_64</code> and <code>aarch64</code>:</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" data-code="chmod +x moltis-desktop-*.AppImage
+./moltis-desktop-*.AppImage"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">chmod</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> +x</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moltis-desktop-</span><span style="color:#2B5581;--shiki-dark:#79B8FF">*</span><span style="color:#2B5581;--shiki-dark:#9ECBFF">.AppImage</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">./moltis-desktop-*.AppImage</span></span></code></pre>
+<p>It runs on X11 and Wayland and requires a Vulkan driver, <code>libxkbcommon</code>, and
+<code>fontconfig</code> (installed by default on desktop distributions). Because an
+AppImage mounts at a temporary path on each launch, All-in-One mode copies its
+bundled daemon to <code>~/.moltis/bin/moltis</code> and installs the background service
+from there.</p>
+<p>Both AppImages use the host’s <code>ffplay</code> for voice playback. Install FFmpeg
+with <code>ffplay</code> on your <code>PATH</code> and restart Moltis. Without a player, the
+reply toolbar shows installation help in place of the voice control.
+Other chat actions work without FFmpeg.</p>
+<h2 id="building--development">Building &#x26; Development</h2>
+<p>The desktop app lives in <code>apps/desktop</code>, a separate Cargo workspace pinned to
+Rust 1.100.1 like Moonframe and Sheprd. The gateway and formatting tools
+use the repository’s nightly toolchain.</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" data-code="# Run with live-reloading Luau mods from apps/desktop/app/
+# All-in-One also builds the web assets and stages the daemon beside the client.
+just desktop-run                  # All-in-One mode
+just desktop-remote-run           # Remote Assistant mode
+
+# Validate all mods, providers, and components headlessly in both modes
+just desktop-check
+
+# Lint &#x26; test both feature sets
+just desktop-lint
+just desktop-test
+
+# Package bundles
+just desktop-package-macos        # All-in-One app and DMG in apps/desktop/target/bundle/
+just desktop-package-remote-macos # Remote:     apps/desktop/target/bundle/Moltis Remote.app
+just desktop-package-linux        # All-in-One: apps/desktop/target/bundle/moltis-desktop-*.AppImage
+just desktop-package-remote-linux # Remote:     apps/desktop/target/bundle/moltis-remote-*.AppImage
+just desktop-open-macos           # Package All-in-One release bundle and launch it"><code><span class="line"><span style="color:#C2C3C5;--shiki-dark:#6A737D"># Run with live-reloading Luau mods from apps/desktop/app/</span></span>
+<span class="line"><span style="color:#C2C3C5;--shiki-dark:#6A737D"># All-in-One also builds the web assets and stages the daemon beside the client.</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-run</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">                  # All-in-One mode</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-remote-run</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">           # Remote Assistant mode</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C2C3C5;--shiki-dark:#6A737D"># Validate all mods, providers, and components headlessly in both modes</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-check</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C2C3C5;--shiki-dark:#6A737D"># Lint &#x26; test both feature sets</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-lint</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-test</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#C2C3C5;--shiki-dark:#6A737D"># Package bundles</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-package-macos</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">        # All-in-One app and DMG in apps/desktop/target/bundle/</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-package-remote-macos</span><span style="color:#C2C3C5;--shiki-dark:#6A737D"> # Remote:     apps/desktop/target/bundle/Moltis Remote.app</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-package-linux</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">        # All-in-One: apps/desktop/target/bundle/moltis-desktop-*.AppImage</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-package-remote-linux</span><span style="color:#C2C3C5;--shiki-dark:#6A737D"> # Remote:     apps/desktop/target/bundle/moltis-remote-*.AppImage</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> desktop-open-macos</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">           # Package All-in-One release bundle and launch it</span></span></code></pre>
+<p><code>scripts/package-desktop-macos.sh</code> and <code>scripts/package-desktop-linux.sh</code>
+accept <code>DESKTOP_MODE=local|remote</code>, <code>DESKTOP_UNIVERSAL=1</code> (macOS),
+<code>DESKTOP_SIGN_IDENTITY</code> (macOS), <code>DESKTOP_TARGET</code>, <code>DESKTOP_DAEMON=0</code>,
+<code>DESKTOP_DAEMON_BIN</code>, and <code>DESKTOP_DAEMON_FEATURES</code>. See each script header for
+details.</p>
+<p>On Linux, building from source needs development headers for GPUI’s backends,
+for example on Debian or Ubuntu:</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" data-code="sudo apt-get install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+  libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">sudo</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> apt-get</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> install</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libxkbcommon-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libxkbcommon-x11-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libwayland-dev</span><span style="color:#24292EFF;--shiki-dark:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#2B5581;--shiki-dark:#9ECBFF">  libx11-xcb-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libxcb1-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libfontconfig-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libfreetype-dev</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> libvulkan-dev</span></span></code></pre>
+<h3 id="bringing-in-moonframe-and-moonbase-improvements">Bringing in Moonframe and Moonbase improvements</h3>
+<p>From the Moltis repo root (Python 3.11+), use the same Moonframe checkout for
+the desktop framework, Watch frames and Moonbase, the Knowledge app:</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" data-code="just moonframe-local          # run Desktop against ../moonframe, including uncommitted edits
+just moonframe-local test     # Knowledge, replies and sidebar tests against that checkout
+just moonframe-local check    # validate the desktop UI without opening a window
+just moonframe-update         # after pushing, pin all three crates to GitHub main
+just moonframe-update my-branch  # or pass a published branch or full commit SHA"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moonframe-local</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">          # run Desktop against ../moonframe, including uncommitted edits</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moonframe-local</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> test</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">     # Knowledge, replies and sidebar tests against that checkout</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moonframe-local</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> check</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">    # validate the desktop UI without opening a window</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moonframe-update</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">         # after pushing, pin all three crates to GitHub main</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">just</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> moonframe-update</span><span style="color:#2B5581;--shiki-dark:#9ECBFF"> my-branch</span><span style="color:#C2C3C5;--shiki-dark:#6A737D">  # or pass a published branch or full commit SHA</span></span></code></pre>
+<p>Set <code>MOONFRAME_DIR</code> to use another local checkout. Local runs use Cargo path
+patches and a separate lockfile under <code>apps/desktop/target/moonframe-local/</code>.
+Rerun after changing embedded Luau or Rust. Ordinary builds still use the
+committed pins.</p>
+<p>The update command uses the desktop toolchain, tests the new revision and
+restores the manifest on failure. On success, review and commit <strong>both</strong>
+<code>apps/desktop/Cargo.toml</code> and <code>apps/desktop/Cargo.lock</code>. It never pushes.
+Moonbase’s editor, index, Journal and Workspace come from upstream. For changes
+to <code>components/library-view.luau</code> or <code>provider/provider.toml</code>, compare the
+upstream changes with the Moltis overrides under <code>apps/desktop/knowledge/</code>.</p>
+<h3 id="verifying-ssh-reconnect-on-macos">Verifying SSH reconnect on macOS</h3>
+<p>To test a staged app’s daemon without launching its UI, run the following
+from the repository root with OpenSSH, <code>jq</code>, Python 3 and OpenSSL available.</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" data-code="scripts/check-ssh-handoff.sh &#x22;&#x22; &#x22;$PWD/apps/desktop/target/bundle/Moltis.app/Contents/MacOS/moltis&#x22;"><code><span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">scripts/check-ssh-handoff.sh</span><span style="color:#22863A;--shiki-dark:#9ECBFF"> ""</span><span style="color:#22863A;--shiki-dark:#9ECBFF"> "</span><span style="color:#22863A;--shiki-dark:#E1E4E8">$PWD</span><span style="color:#22863A;--shiki-dark:#9ECBFF">/apps/desktop/target/bundle/Moltis.app/Contents/MacOS/moltis"</span></span></code></pre>
+<p>The probe creates a loopback SSH server, a temporary gateway and a private
+profile registry. It interrupts profile creation, then restarts the daemon
+and reads the original labeled session through a fresh connection.</p>
+<p>To simulate a sleeping laptop, the probe then kills only the SSH forward
+while a chat task is running. Two temporary scripts are allowlisted for
+local execution in the disposable gateway configuration. The first waits
+for the connection to close. A one-shot schedule starts the second. Both
+must finish before the client reconnects. Two fresh connections check the
+original session, both command results, and a single completed scheduled
+run without resubmitting work. No model provider or guest is needed.</p>
+<p>The credential stays in memory. This checks the key handed to the
+credential store and the saved profile, without exercising macOS Keychain.</p>
+<p>The packaged app uses the default user keychain even with a temporary
+<code>HOME</code> or <code>MOLTIS_CONFIG_DIR</code>. To test that final step, use a separately
+approved disposable macOS login. Add a private gateway, label a session,
+quit Desktop, restart the gateway and reopen Desktop. Confirm the same
+profile and session reconnect without entering the key again. Remove the
+test profile and revoke its disposable key. Leave the keychain search list
+and default keychain unchanged.</p>
+<h2 id="connecting--daemon-management">Connecting &#x26; Daemon Management</h2>
+<p>On startup the app reconnects to the last server you used (or <strong>This computer</strong>
+in All-in-One mode, reading <code>moltis.toml</code> and honouring <code>MOLTIS_CONFIG_DIR</code>).</p>
+<p>On a fresh All-in-One installation, choose <strong>Use this Mac</strong> (<strong>Use this
+computer</strong> on other platforms). Moltis starts the local service in the
+background with the bundled executable. No separate CLI installation is needed.</p>
+<p>On macOS, the welcome screen opens in a compact window. Continuing to the
+numbered setup steps or chat restores the previous window size.</p>
+<p>The numbered setup screens follow the web wizard. Security appears when
+sign-in needs attention, Import when Moltis finds a supported installation,
+and Voice when the gateway supports it. Import copies only the categories you
+select when you click <strong>Import selected</strong>.</p>
+<p>Choose an AI provider or local model, review skills and remote access, and
+connect any messaging channels you want. In <strong>Identity</strong>, enter both names
+and customize the assistant’s emoji and personality. Click a row in <strong>Summary</strong>
+to edit that choice, then return directly to the review.</p>
+<p>Choose <strong>Start chatting</strong>, or <strong>Finish setup</strong> if you skipped the provider.
+You can add one later in Settings. Desktop and the web app share the same
+profile and setup status. Closing the window before finishing leaves setup
+available on the next launch. Changes already saved to the gateway, including
+imports and skill switches, take effect immediately.</p>
+<p>If you already completed setup in classic Moltis, Desktop opens your existing
+profile. To start fresh without resetting it, open <strong>Server → Servers &#x26;
+Connection…</strong> (⇧⌘S) and choose <strong>Set up a new assistant</strong>. Once created,
+the separate profile appears in the server list as <strong>Moltis Desktop</strong>.</p>
+<p>If the local installation requires sign-in, All-in-One on macOS offers two choices.</p>
+<ul>
+<li><strong>Set up a new assistant</strong> starts the bundled gateway on a separate loopback
+port and opens native onboarding. No existing Moltis password is needed.
+The new assistant keeps its settings, chats and credentials in
+<code>~/.moltis/desktop-instance/</code> by default. The original installation stays intact.</li>
+<li><strong>Use existing Moltis</strong> lets you sign in to access your existing chats and
+settings. Desktop stores an API key in the system keychain.</li>
+</ul>
+<p>Desktop remembers your selection. Switch between <strong>This computer</strong> and
+<strong>Moltis Desktop</strong> in <strong>Servers</strong>. Closing the app leaves the service running.
+Use <strong>Servers → Stop Daemon</strong> for the selected local server. The separate
+desktop service starts again when Desktop reconnects after you log in to macOS.</p>
+<p>If startup is interrupted, reopen the app. If a connection error appears,
+choose <strong>Retry</strong> to check for a running service. If the service is still
+offline, choose <strong>Use this Mac</strong> to start it again.</p>
+<p>Desktop and its setup wizard follow your system appearance by default.
+Choose <strong>System</strong>, <strong>Light</strong>, or <strong>Dark</strong> under <strong>Settings → General → Appearance</strong>.
+<strong>View → Toggle Dark Mode</strong> (⌘⇧L) sets a fixed appearance. Choose
+<strong>View → Appearance → System</strong> to follow macOS again.</p>
+<p>When the local service has no models, choose <strong>Set up a model</strong> in chat to
+open <strong>Settings → AI Providers</strong>. Configure a provider or a local model and
+return to chat. Saving a provider refreshes the model picker automatically.
+The key field clears on submission, cancellation or a server change. If a
+save fails, re-enter the key before trying again.</p>
+<p>To use another machine instead, choose <strong>Connect to Remote Server</strong> to open
+<strong>Servers</strong> (<code>⌘⇧S</code>) without installing a local service.</p>
+<p>When a locally installed daemon is already configured, the app restarts it via
+<code>moltis service restart</code> (preserving Homebrew or cargo installations) and only
+reinstalls if a previously bundled app binary was moved or deleted. If a newer
+bundled daemon is available after an upgrade, a banner offers <strong>Restart
+daemon</strong> without interrupting in-flight work.</p>
+<p>The <strong>Servers</strong> screen (<code>⌘⇧S</code>) manages:</p>
+<ul>
+<li><strong>This computer</strong> (All-in-One mode): start, restart, or explicitly stop the
+local background service.</li>
+<li><strong>Saved servers</strong>: Direct HTTPS or SSH-tunneled remote servers.</li>
+<li><strong>Nearby</strong>: LAN daemons advertising <code>_moltis._tcp</code> via Bonjour/mDNS.</li>
+</ul>
+<p><strong>Restart</strong> and <strong>Stop</strong> appear in Servers only while All-in-One is connected
+to <strong>This computer</strong>. A saved SSH tunnel or direct connection to a forwarded
+<code>127.0.0.1</code> port stays remote across reconnects, even if you name it
+“This computer.” Select the built-in local profile to manage the service
+on this Mac.</p>
+<h3 id="direct-https">Direct (HTTPS)</h3>
+<p>Enter <code>https://host:port</code>. Moltis daemons serve certificates from their own CA,
+so the first connection displays the certificate’s SHA-256 fingerprint for
+verification and pins it (TOFU). If the certificate ever changes, the app stops
+and asks you to re-verify before reconnecting.</p>
+<p>Plain <code>http://</code> is only permitted for <code>localhost</code> so credentials are never sent
+unencrypted over the network.</p>
+<h3 id="ssh-tunnel">SSH Tunnel</h3>
+<p>First verify the SSH host key fingerprint against a trusted source such as
+the host’s console. Connect once in your terminal with the exact destination
+(<code>user@host</code> or a <code>~/.ssh/config</code> alias) to save the verified key. Desktop
+requires a trusted host key on every connection. If the key changes, confirm
+the new fingerprint with the host operator before updating your SSH trust.</p>
+<p>For a general gateway, choose <strong>SSH Tunnel</strong>, enter the destination and the
+daemon’s remote port, and set <strong>Remote TLS</strong> to match the daemon. Desktop uses
+the system SSH client with your SSH config, agent and hardware keys. It
+forwards a local port to remote loopback and reconnects with backoff if the
+tunnel drops.</p>
+<aside class="admonition admonition-note"><div class="admonition-title">Note</div><div class="admonition-body"><p>Before a daemon's first-run setup is complete, loopback connections are trusted<br>without credentials. Because an SSH tunnel terminates on remote loopback, finish<br>setup (set a password) on any daemon reachable over SSH.</p></div></aside>
+<h3 id="private-gateway">Private gateway</h3>
+<p>For the <a href="/deploy-vps.html#private-service-for-moltis-desktop-over-ssh">private Docker service</a>,
+finish setup on the host first. Configure the host’s vault recovery-key file
+for unattended restarts. In <strong>Servers → Private gateway</strong>, enter the verified
+SSH destination and a Moltis API key from that gateway. The default endpoint
+is HTTP at <code>127.0.0.1:13131</code> on the remote host, reached over SSH.</p>
+<p>Choose <strong>Verify &#x26; Connect</strong>. Desktop checks that anonymous access is denied
+and the key is accepted before saving it to the OS keychain. It never mints a
+new key during this step. If interrupted, repeat with the same destination,
+port and key. Desktop reuses the saved profile ID and display name. Different
+SSH aliases are separate destinations. If several old profiles already match,
+select the intended one in Servers instead.</p>
+<p>If another window is saving a server, wait for it to finish and try again.
+If the selection changed in another window, review the refreshed list before
+retrying. An interrupted key save keeps the reserved profile and leaves the
+previous selection in place.</p>
+<p>After an upgrade, reconnect with the existing saved profile. Its ID identifies the local keychain
+entry (<code>moltis-desktop://&#x3C;profile-id></code>). The remote gateway keeps its credential
+records, sessions and channel configuration in the <code>moltis-remote_state</code>
+volume. A conversation is identified by its session key on that server.</p>
+<h3 id="review-digitalocean-compute-costs">Review DigitalOcean compute costs</h3>
+<p>Open <strong>Servers → DigitalOcean deployment review</strong>. Enter a DigitalOcean
+read token with <code>account:read</code>, <code>sizes:read</code> and <code>regions:read</code>, then choose a
+region and size slug. Desktop checks the owner, regional availability and
+hourly and monthly USD base rates. Additional usage and taxes can change the
+bill. This screen cannot order a Droplet.</p>
+<p>The saved estimate is shared across windows on this computer. Desktop writes
+the account or team identifier, estimate and deployment UUID to
+<code>&#x3C;config_dir>/desktop/digitalocean/review.json</code>. The existing-host connection
+has its own server profile ID. Desktop never saves the read token in the
+review or sends it to a Moltis server.</p>
+<p>Reopen a review to see the historical price. Discard the estimate and look it
+up again for a current price or a different owner. Older estimates without an
+owner remain viewable. Discard leaves a revision marker so a late lookup in
+another window cannot restore the discarded estimate. Cancelling a lookup,
+leaving Servers, closing Settings, switching servers or reconnecting clears
+the token and closes the review.
+Reopen it to see what was saved before the change.</p>
+<p>If the saved record indicates a creation request may already have been sent,
+Desktop keeps its original ID and disables discard. Choose <strong>Check for existing
+Droplet</strong> with a token for the original DigitalOcean team or account with
+<code>account:read</code>, <code>droplet:read</code> and <code>tag:read</code>. Desktop saves the Droplet ID
+only when exactly one Droplet has the tag <code>moltis-&#x3C;deployment_id></code> and matches
+the reviewed size and region. Even when a saved ID is visible, checking it
+requires a fresh owner and resource match. A successful check confirms the
+Droplet in the open review. Starting another check, closing the review,
+switching servers or reconnecting clears that confirmation. Reopening the
+review shows the saved ID only. A conflicting result cannot replace the
+saved ID. If nothing is visible yet, check again later.
+If the results conflict, inspect that tag in DigitalOcean before proceeding.
+Recovery never retries creation. Keep the saved record until the outcome is
+known.</p>
+<h2 id="signing-in">Signing In</h2>
+<p>When a daemon requires authentication, sign in with its password or paste an
+existing API key. With a password, the app exchanges it once for a scoped API
+key (<code>operator.read</code>, <code>operator.write</code>, <code>operator.approvals</code>, <code>operator.admin</code>)
+labelled <code>Moltis Desktop (&#x3C;hostname>)</code>, saves it in your OS keychain, and
+discards the password. You can revoke keys at any time under <strong>Settings →
+Security</strong> or sign out from the <strong>Servers</strong> page.</p>
+<h2 id="watching-a-virtual-mac">Watching a virtual Mac</h2>
+<p>With an admin connection to a gateway that supports session-bound guest
+controls, select a chat and choose <strong>Watch</strong>. The panel checks the selected
+session’s guest. On the local All-in-One Mac, compatible guest agents and
+helpers provide a scaled preview in memory. Watch requests the next
+frame a quarter second after each completed refresh. Remote connections
+and older guests keep the slower PNG view. Neither view sends a continuous
+feed to the model.
+Screen capture requires the guest agent and Screen Recording permission
+inside the virtual Mac. <strong>Refresh</strong> checks again after a failure. <strong>Close
+Watch</strong> stops observation without changing who has control.</p>
+<p>You can continue chatting throughout setup. Opening Watch only checks
+status. Each lifecycle action requires a separate click.</p>
+<ul>
+<li><strong>Install</strong> uses a compatible macOS restore image (IPSW) already on the
+guest host. Watch shows progress and offers <strong>Cancel installation</strong> once
+the installer is active. Closing Watch leaves installation running.</li>
+<li><strong>Start</strong> boots the installed guest. Both Install and Start require a
+current disk space check from the host. Start does not require an IPSW.</li>
+<li><strong>Stop</strong> asks macOS to shut down normally. Wait for the stopped status
+before starting again. Watch never forces a power-off.</li>
+</ul>
+<p>If the virtual Mac helper is unavailable, install or update it on the host.
+If an input goes unacknowledged, Watch keeps the display available and blocks
+further control. Stop and start the virtual Mac before resuming.</p>
+<p>If the host cannot verify a prerequisite, Watch explains what to check.
+Use <strong>Refresh</strong> after resolving it. If an installation is interrupted,
+check the status and choose <strong>Install</strong> to try again. A completed
+installation stays available for <strong>Start</strong>. Watch never retries a
+lifecycle action automatically.</p>
+<p>Use <strong>Take control</strong> to pause agent input and <strong>Return control</strong> to let the
+agent resume. These buttons transfer ownership. They do not send host
+keystrokes or pointer events. Changing chats or servers, or reconnecting,
+closes the panel. Open Watch again for the new connection.</p>
+<p>On a local Mac with a current helper, choose <strong>Take control</strong> and then
+<strong>Open private console</strong> to interact directly with a running guest. This
+works without the guest agent or installer. Watch hides the display while
+the console is open. Close the window to resume Watch. You still have
+control until you choose <strong>Return control</strong>. Authorize a new turn to let
+the model act again. Remote connections cannot open a local window.</p>
+<p>When you have local control and the guest booted with the
+diagnostic installer attached, <strong>Open setup console</strong> opens a separate
+private window. Complete setup and grant permissions inside the guest.
+While that window is open, Watch hides the screen and handback is blocked.
+Close the console, confirm the updated status, then return control.</p>
+<p>The desktop calls <code>sessions.switch</code> on the same admin WebSocket used for
+guest requests. Each request also carries <code>expectedSession</code>. The setup
+console is available only through the local signed helper. Older gateways
+that reject the session guard must be upgraded.</p>
+<h3 id="give-the-model-one-guest-turn">Give the model one guest turn</h3>
+<p>In a private, idle Moltis chat, open <strong>Watch</strong> and wait for the running
+virtual Mac’s screen. When the agent has control and the gateway supports
+<code>guest.send</code>, choose <strong>Use guest for this turn</strong>. Review the screen first.
+The model can receive screenshots and use the virtual Mac’s keyboard and
+pointer during this turn. Keep secrets out of the prompt and off the screen.</p>
+<p>Both Screen Recording and Accessibility must be enabled inside the guest.
+If the permissions check fails before dispatch, Watch keeps the draft in
+this chat. Restore permissions and choose <strong>Check permissions</strong>. You must
+still choose <strong>Send guest turn</strong> to send it.</p>
+<p>Write the task in the separate field and choose <strong>Send guest turn</strong> or
+<strong>Cancel</strong>. The ordinary chat composer stays available and never grants
+guest access. Changing the chat, server, connection or guest control clears
+the guest draft. The desktop rechecks the private chat, agent permissions
+and control generation before sending. It never retries or redirects the
+task to the host. If delivery is uncertain, check the conversation first.
+Refresh Watch to authorize another turn.</p>
+<h2 id="connect-a-messaging-channel">Connect a messaging channel</h2>
+<p>Open <strong>Settings → Channels</strong>. Check the server name and address. <strong>Choose server</strong>
+opens the connection manager. After connecting, return to Channels and choose
+<strong>Add to</strong> beside the destination name. Switching servers discards the draft.
+The selected gateway stores web- and desktop-managed channels in its own
+<code>data_dir()/moltis.db</code>. Enter the account ID first. Desktop masks credentials
+and Advanced JSON (paste JSON on one line). Changing the account ID or
+channel, opening <strong>Choose server</strong>, switching to another desktop workspace,
+closing Settings, cancelling, or submitting the form clears both. Closing
+Settings also closes the sender drawer. Reopen <strong>Senders &#x26; OTP</strong> to fetch
+current codes. Switching focus to another app, resizing Settings, or refreshing
+the model list preserves your draft. If a save fails, re-enter the private
+values before retrying.</p>
+<p>For Telegram, open <strong>BotFather</strong>, send <code>/newbot</code> (or use your existing bot),
+then return to the same Moltis form and paste the token. Save the channel and
+check the bot username reported by Telegram. An active Telegram account ID
+or bot token cannot be added again on the same gateway. Use <strong>Edit</strong> to
+change the existing account.</p>
+<p>Choose <strong>Message @username</strong>, press <strong>Start</strong> in Telegram and refresh
+Channels. A compatible gateway reports <strong>Start received</strong> on the selected
+server when its bot receives the matching private message. The link uses
+a single-use <a href="https://core.telegram.org/bots/features#deep-linking">Telegram Start parameter</a>
+that expires after five minutes or when that account stops. Refresh Channels
+and open a new link if the check expires. Older gateways open the bot chat
+directly, so send a DM there.</p>
+<p>The receipt confirms inbound delivery only. With the default allowlist, open <strong>Senders &#x26; OTP</strong> for
+that account and reply to the bot with the pending code. Send another message
+and check that the configured model replies in Telegram.</p>
+<p>Use <strong>Refresh senders</strong> to check for a new code. If you switch accounts or
+servers, the drawer ignores late replies and clicks from the previous list.
+<strong>Approve</strong> adds the sender to the selected account’s allowlist as a guest.</p>
+<p>If you operate a Telegram manager bot, <strong>Use my manager bot</strong> opens Telegram’s
+managed-bot creation screen with that username. The manager can retrieve the
+child bot’s token. Return to Moltis manually and enter the <strong>child</strong> token.
+Telegram delivers the <a href="https://core.telegram.org/bots/api#managedbotupdated">creation event</a>
+to the manager. The <a href="https://core.telegram.org/api/links#managed-bot-creation-request-links">creation link</a>
+has no callback to Moltis. Verify the manager in Telegram and keep its token
+on the manager host. The Start receipt cannot establish manager ownership.</p>
+<p>The desktop link opens the chosen provider’s form when the gateway offers it.
+Older gateways may ask you to select the provider again. For WhatsApp, start
+pairing in that form and scan the QR code
+from <strong>Linked Devices</strong>. Matrix supports a homeserver access token or browser
+sign-in through the wizard on compatible homeservers. The wizard also provides
+Discord installation, Slack Events API and Teams webhook setup. Your browser
+may ask you to sign in to the selected server. If sign-in opens chat, click
+the wizard button in Desktop again. After setup, return to Channels and
+refresh to check the connection status.</p>
+<h2 id="coding-agents">Coding agents</h2>
+<p>Open <strong>Settings → Agents → Coding Agents</strong> to install ACP coding agents on
+the connected gateway and sign them in. The gateway runs every agent and
+login command. The app never starts them on your computer, so the same
+screen works for <strong>This computer</strong> and for a remote server.</p>
+<p>Agents with a subscription come first under <strong>Memberships</strong>: Codex
+(ChatGPT Plus/Pro), Claude (Pro/Max), Antigravity (Google AI Pro/Ultra),
+GitHub Copilot, Kimi and Muse. <strong>Other agents</strong> follow, such as Gemini CLI
+(API key only) and OpenCode. Each row shows the installed version and a
+state: signed in, needs sign-in, not installed, installing or install failed.</p>
+<ul>
+<li><strong>Install</strong> runs the gateway’s pinned recipe. The row shows each step
+while it runs. If it fails, the row shows the reason and <strong>Retry</strong>.
+Agents that cannot be installed from a client, such as Antigravity, show
+what to run on the host instead.</li>
+<li><strong>Sign in</strong> lists the agent’s methods. A browser method opens the
+sign-in page. A device code is shown large with <strong>Copy code</strong>. When the
+agent asks for an authorization code or an API key, paste it into the
+masked field and choose <strong>Submit</strong>. The field clears as soon as it is
+sent. <strong>Cancel</strong> stops a sign-in that is still waiting.</li>
+<li>Rows update live from the gateway’s <code>external_agents.changed</code> events.
+While an install or sign-in runs, the app also checks every 1.5 seconds.</li>
+</ul>
+<p><strong>Settings → AI Providers</strong> shows the same <strong>Memberships</strong> list first.
+Below it, <strong>Use a membership as a model provider</strong> signs Moltis’s own
+assistant in to ChatGPT or GitHub Copilot. With a remote gateway, the
+browser may end on a page that cannot load after you approve access. Copy
+that page’s full address into <strong>Finish signing in</strong> and choose <strong>Finish</strong>.</p>
+<p>Installed ACP agents also appear under <strong>ACP agents</strong> in the chat model
+picker. Choosing one binds the current chat to that agent. Choosing a
+normal model unbinds it. If the bound agent is not signed in, or its last
+error asks you to sign in, a card above the message box offers the same
+sign-in methods and a link to <strong>Coding agents</strong>.</p>
+<p>An older gateway without these methods shows <strong>Update Moltis on your
+gateway</strong> and a read-only list of the agents it reports. Demo Mode
+simulates the catalog, installs and every sign-in method. See
+<a href="/external-agents.html#install-and-sign-in-agents-remotely">External Agents</a>
+for the gateway side.</p>
+<h2 id="desktop-windows">Desktop windows</h2>
+<p>To start a chat, click <strong>+</strong> beside <strong>Recents</strong>, choose <strong>New chat</strong>,
+or press ⌘N. Use the arrows above the Moltis menu to revisit chats, or
+open the menu to switch servers. Search (⌘F) filters titles and previews
+as you type. Press Enter to search message history. The filter beside
+Search shows unread or running chats.</p>
+<p><strong>Activity</strong> shows running conversations, approvals, and pending channel
+requests reported by the gateway. Click its heading to collapse it. Right-click
+a chat or use its <strong>…</strong> menu to pin, rename, move, or archive it. The gateway saves
+pins and project membership for all clients using that installation. The
+desktop app imports its existing local pins when it connects to an upgraded
+gateway. Folder expansion stays local. Use <strong>More → Archived chats</strong> to restore
+a conversation.</p>
+<p>Choose <strong>+</strong> beside <strong>Projects</strong> and enter a name to group chats. A directory
+is optional. Without one, project instructions still apply, but Moltis loads no
+repository context, runs no worktree hooks and does no project code indexing.
+Deleting a project keeps its chats and pins. Use the chat header on the web,
+the chat context menu on iOS or macOS, or <strong>⋯</strong> on Android to organize chats.
+Restricted relay connections can see pins on eligible chats. They cannot edit
+organization or access project-bound chats.</p>
+<p>For API clients, <code>projects.upsert</code> accepts <code>{"label":"Travel"}</code> and returns an
+ID. Send <code>sessions.organize</code> with a chat <code>key</code> and <code>pinned</code>, <code>projectId</code>, or
+both. Set <code>projectId</code> to <code>null</code> to remove membership. This method requires
+operator write access. The chat list and session events include both fields.</p>
+<p>Open <strong>Settings</strong> at the bottom of the session list or press <strong>⌘,</strong>. Workspace management, integrations, servers, and diagnostics share this window. Closing it returns you to your conversation. <strong>⌘6</strong> opens Terminal in its own window.</p>
+<h2 id="knowledge">Knowledge</h2>
+<p>Open <strong>Knowledge</strong> in the sidebar, command palette, or <strong>Workspace → Knowledge</strong>
+menu—including when the local daemon is stopped or before signing in. Library
+searches and edits Markdown and shows backlinks, unlinked mentions and an
+outline. Journal has daily notes and quick capture; Workspace has a file tree
+and tabs. <strong>Back to chat</strong> (or <strong>Back</strong>) returns to the previous view.</p>
+<p>The personal vault lives in <code>Knowledge/</code> under the desktop’s Moltis data directory,
+not on the selected gateway. All profiles on this computer share this vault. Back
+up the files, not the rebuildable search index. Knowledge is separate from agent
+Memory. Selecting a remote server does not sync the vault.</p>
+<p>Choose <strong>Save to Knowledge</strong> below a completed answer or the book in the chat
+header. Review the summary, reply or loaded conversation, edit the title, Markdown,
+folder and tags, then choose <strong>Save note</strong>. The reply and transcript modes use
+local text, excluding reasoning and tool output. A duplicate name gets a numeric
+suffix. <strong>Open note</strong> shows the result. The optional conversation link works when
+the original server is selected and the chat is still listed there.</p>
+<p><strong>Generate summary</strong> sends the loaded conversation to the displayed server and
+selected model. <strong>Ask Moltis</strong> uses the open note, not the whole vault: review the
+question, target server and model, and Markdown, then choose <strong>Send</strong>. Both
+actions stream their answer in a separate chat on that server, which may retain
+the content. Cancel before sending to keep it local, or stop waiting to cancel an
+in-flight run. Neither action automatically writes an answer to the vault.</p>
+<h2 id="interactive-replies">Interactive replies</h2>
+<p>Open <strong>⌘K → Enter Demo Mode → Morning Engineering Digest</strong> to try an
+interactive answer offline. Choose <strong>Open card</strong>, switch channels, then use
+<strong>Add to draft</strong> to review a selection in the composer. Suggested follow-ups
+also replace the draft. You decide whether to send it. The copy control
+copies the original Markdown, including any component source.</p>
+<p>Use <strong>Retry</strong> under a finished answer to send <strong>Try again</strong>, <strong>Add details</strong>
+or <strong>More concise</strong> as a follow-up in the current chat. Your draft stays in
+the composer. <strong>Fork into new session</strong> opens a copy through the selected
+answer when the gateway supplies its history position.</p>
+<p>With speech enabled, <strong>Voice it</strong> generates and plays audio. Use <strong>Stop voice</strong>
+to interrupt playback or <strong>Play voice</strong> to replay a saved clip. Desktop uses
+the system audio player on macOS and <code>ffplay</code> on other platforms.
+When the server collects feedback, use the thumbs to rate a reply. Click the
+selected thumb again to withdraw the rating.</p>
+<p>Desktop advertises <code>richReplies: true</code> on each <code>chat.send</code> request. The
+daemon includes formatting instructions for that turn without modifying the
+user’s text. Older daemons can still display replies written in this format.
+Only completed assistant answers gain controls. A code example inside a
+Markdown fence stays code.</p>
+<pre class="astro-code astro-code-themes min-light github-dark" style="background-color:#ffffff;--shiki-dark-bg:#24292e;color:#24292eff;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text" data-code=":::progress Delivery
+percent: 67
+step: Two of three messages delivered
+:::
+
+::button[Read the docs](https://docs.moltis.org)
+::next Check the remaining delivery"><code><span class="line"><span>:::progress Delivery</span></span>
+<span class="line"><span>percent: 67</span></span>
+<span class="line"><span>step: Two of three messages delivered</span></span>
+<span class="line"><span>:::</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>::button[Read the docs](https://docs.moltis.org)</span></span>
+<span class="line"><span>::next Check the remaining delivery</span></span></code></pre>
+<p>Action buttons accept HTTP(S) links and an optional UTC expiry such as
+<code>{expires=2030-01-01T00:00:00Z}</code>. Both <code>::button</code> and <code>:::button</code> work.
+Use <code>:::modal</code> or <code>:::urgent</code> with a <code>choices: A | B</code> line for inline choices.
+The reader also supports <code>:::progress</code>, <code>:::diff</code>, <code>:::runbook</code>, <code>:::spotlight</code>,
+<code>:::slam</code>, <code>:::gentle</code>, <code>:::loud</code>, and <code>:::ink</code>. Close each block with <code>:::</code>.</p>
+<p>A <code>sheprd-luau</code> fence can return a <code>sheprd.mod</code> with <code>init</code>, <code>update</code> and
+<code>view</code>. Use <code>require("@sheprd/ui")</code> for cards, charts, tables, fields and
+buttons. <strong>Open card</strong> runs the module in Sheprd’s in-memory Luau sandbox.
+Each card has a 2 MiB memory budget, a per-call execution limit and up to
+400 UI elements. Moonframe draws the validated controls. The module has no
+access to host topics, network, filesystem, shell or Moltis commands.
+Desktop retains the 16 most recently used cards in memory.
+A <code>sheprd.send(summary, data)</code> result is offered for
+review. Never enter credentials into an assistant-generated card. Use
+Settings for sign-in and provider keys.</p>
+<h2 id="full-workspace-parity">Full Workspace Parity</h2>
+<p>Moltis Desktop includes native views for the entire Moltis Web surface:</p>
+<ul>
+<li><strong>Chat (<code>⌘1</code>)</strong>: Moonframe’s ACP <code>agent-chat</code> interface with streaming
+markdown, syntax-highlighted code blocks, collapsible thinking/reasoning,
+grouped tool call cards with paginated outputs, inline session rename, agent
+switching, fork, compact, share links, context window meter, model picker,
+Slide-in <strong>Session Inspector</strong> (raw prompt &#x26; full context), and cross-page
+<strong>Command Approval</strong> banners with macOS Dock badge &#x26; Menu Bar status item.
+When multiple agents are available, switch agents next to the model picker
+below your draft while the chat is idle. Type <code>/</code> for commands or use
+Shift+Enter to add a line.
+Choose <strong>Review in Chat</strong> to see the complete command in its session before approving it.</li>
+<li><strong>Workspace</strong>:
+<ul>
+<li><strong>Agents (<code>⌘2</code>)</strong>: Persona CRUD, workspace file editor (<code>SOUL.md</code>,
+<code>AGENTS.md</code>, <code>TOOLS.md</code>, etc.) with Markdown preview, presets &#x26; modes, and
+<a href="#coding-agents">coding agents</a> with install and sign-in.</li>
+<li><strong>Projects (<code>⌘3</code>)</strong>: List, auto-detect, add/edit/delete, and context viewer.</li>
+<li><strong>Skills (<code>⌘4</code>)</strong>: Installed &#x26; bundled skills, category toggles, security
+scans with the scanner’s full report, git repos, and ClawHub search &#x26; install.</li>
+<li><strong>MCP (<code>⌘5</code>)</strong>: Stdio/SSE/HTTP MCP server configuration, live tools
+inspector, restart/enable/disable, and global timeout.</li>
+<li><strong>Terminal (<code>⌘6</code>)</strong>: Multi-tab native terminal in All-in-One mode (or quick
+launcher to the remote daemon’s web terminal in Remote Assistant mode).</li>
+</ul>
+</li>
+<li><strong>Automation &#x26; Integrations</strong>:
+<ul>
+<li><strong>Channels (<code>⌘7</code>)</strong>: Declarative forms for Telegram, Discord, Slack, Matrix,
+WhatsApp, Signal, MS Teams, and Nostr, plus an Advanced JSON escape hatch,
+and Senders / OTP allowlist approval (settings stored in
+<code>data_dir()/moltis.db</code>).</li>
+<li><strong>AI Providers (<code>⌘9</code>)</strong>: Provider API keys, OAuth flows, custom
+OpenAI-compatible providers, filterable model catalog with test/toggle and
+auto-detect, plus local <code>llama.cpp</code> models &#x26; Hugging Face search.</li>
+<li><strong>Crons (<code>⌘8</code>)</strong>, <strong>Connectors</strong>, <strong>Webhooks</strong>, and <strong>Hooks</strong>: Full CRUD,
+manual runs, delivery/run histories, and heartbeat configuration.</li>
+</ul>
+</li>
+<li><strong>Operations &#x26; Settings</strong>:
+<ul>
+<li><strong>Monitoring</strong>: Live KPI tiles and sparklines over <code>/api/metrics</code>,
+<code>/api/metrics/history</code>, and usage/cost endpoints.</li>
+<li><strong>Logs</strong>, <strong>Network Audit</strong>, <strong>Nodes &#x26; Sandboxes</strong>: Live filtering, device
+pairing &#x26; revocation, sandbox container/image cleanup.</li>
+<li><strong>Settings (<code>⌘,</code>)</strong>: Profile, Environment Variables, Memory search, Security
+&#x26; API keys, Remote Access (Tailscale, NetBird, ngrok, Cloudflare), Voice &#x26;
+Imports, GraphQL, and a live <code>moltis.toml</code> editor with validation and
+restart.</li>
+</ul>
+</li>
+</ul>
+<h2 id="keyboard-shortcuts">Keyboard Shortcuts</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody><tr><td><code>⌘K</code></td><td>Open global <strong>Command Palette</strong> (jump to any page, recent session, or action)</td></tr><tr><td><code>⌘N</code></td><td>New chat session</td></tr><tr><td><code>⌘B</code></td><td>Toggle sidebar</td></tr><tr><td><code>⌘1</code> – <code>⌘9</code></td><td>Open Chat, Agents, Projects, Skills, MCP, Terminal, Channels, Crons, or AI Providers</td></tr><tr><td><code>⌘,</code></td><td>Open Settings</td></tr><tr><td><code>⌘⇧S</code></td><td>Open Servers &#x26; Connection</td></tr></tbody></table>
+<h2 id="protocol--architecture">Protocol &#x26; Architecture</h2>
+<p>The Rust host registers a <code>MoltisProvider</code> (<code>apps/desktop/src/provider/</code>) that
+speaks WebSocket RPC v4 via <code>moltis-client</code> / <code>moltis-protocol</code> alongside
+authenticated HTTP REST (<code>/api/*</code>), projecting session transcripts, models, and
+command approvals into Moonframe’s reactive state tree. UI pages live as hot-
+reloadable Luau mods in <code>apps/desktop/app/mods/</code> and reusable components in
+<code>apps/desktop/app/components/</code>.</p>
+<h3 id="virtual-mac-session-control-developer-preview">Virtual Mac session control (developer preview)</h3>
+<p>Before installation, stage a compatible Apple restore image as <code>&#x3C;data_dir>/virtual-mac/restore.ipsw</code> on the guest host. The signed helper checks this local file with Virtualization.framework and reports <code>restoreReady</code> in <code>guest.status</code>. Status works before the first boot. Missing or unsupported media keeps Install disabled. No download occurs.</p>
+<p>For a new Mac, plan for 32 GiB of additional guest storage and 10 GiB of temporary extraction space. An installed Mac needs an estimated 4 GiB of additional space to start. These are estimates for sparse disk growth. Existing restore media is already included in used space. Check <code>diskReadiness.ready</code> before either action. The supervisor checks available space again while reserving the guest.</p>
+<p>If <code>guest.status</code> reports <code>waitReason=helperUnavailable</code>, check that the running gateway and its signed helper belong to the same current desktop bundle. For <code>diskCapacityUnknown</code>, check storage access on the host. If <code>inputUncertain=true</code>, a previous input may have reached the guest. Keep watching, stop the guest and restart it before attempting another turn or control transfer. Never replay the input automatically.</p>
+<p>On Apple silicon, the gateway can start a separately signed virtual Mac helper for the current session. Every gateway <code>guest.*</code> request requires <code>expectedSession</code> matching the selected key. A reconnecting client selects the same session and calls <code>guest.status</code> to recover its boot ID, lease and input owner. Taking control rotates the input generation. Returning control keeps the guest running with the same apps and tabs. Model input requires an agent inside the guest. The local private console uses the virtual keyboard and pointer directly. On supported hosts, Watch calls <code>guest.preview</code> with the selected <code>expectedSession</code> and current <code>generation</code> for each scaled frame. Closing Watch stops those calls. <a href="https://github.com/moltis-org/moltis/tree/main/apps/virtual-mac">Helper build and RPC reference</a></p>
+<p>After guest setup, an administrator can authorize one native chat turn on the active WebSocket with <code>guest.send</code>. Send <code>{"expectedSession":"work","generation":"&#x3C;current UUID>","message":"Open Preview inside this Mac"}</code> using the generation from <code>guest.status</code>. The agent needs both guest permissions and control of the running Mac. Keep the private session selected. This turn exposes only the policy-filtered <code>virtual_mac</code> tool. Choose a vision-capable model to receive guest screenshots and keep sensitive content out of the guest. Text-only models receive a notice to stop.</p>
+<p>A busy session rejects the request. Take control to interrupt the agent. An input already in progress finishes before the transfer. Returning control invalidates the previous grant. Refresh status and explicitly start a new turn to continue. Never replay a failed input automatically.</p>
+<p>For first login, use the <a href="https://github.com/moltis-org/moltis/tree/main/apps/virtual-mac#first-login-and-guest-only-permissions">local setup console and guest installer</a> in a developer bundle with the agent disk. Take control before opening the console. Inside the guest, complete Setup Assistant, install Moltis Guest Agent from the read-only disk and grant it Accessibility and Screen Recording there. Keep the host’s permissions unchanged. Closing the console leaves human control in place until you explicitly return it. Open Watch to check the guest screen and permissions before authorizing a turn.</p>
+<p>If you use a Sheprd image, the installed v1 guest agent must report the display width, height and scale along with both Mac permissions. Watch and the gateway reject screenshots whose PNG dimensions disagree with the guest reply. The guest agent’s shell commands are unavailable to the chat tool.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li>Verbose logs: run with <code>MOLTIS_DESKTOP_LOG=debug</code>.</li>
+<li>Headless UI validation: run <code>just desktop-check</code>.</li>
+<li>Screenshots for bug reports: build with <code>--features capture</code> and set
+<code>MOLTIS_DESKTOP_CAPTURE=/path/to/shot.png</code>.</li>
+</ul><nav class="pager" aria-label="Page navigation"><a class="pager-link" href="/remote-access.html"><span>Previous</span>Remote Access</a><a class="pager-link next" href="/moltis-v2-roadmap.html"><span>Next</span>Moltis v2 Roadmap</a></nav></article><aside class="toc-panel" aria-label="On this page"><div class="toc-title">On this page</div><nav id="page-toc"></nav></aside></main></div><script>(function(){const searchPages = [{"title":"Introduction","slug":"index","sourcePath":"index.md","url":"/index.html","section":"Start","depth":0},{"title":"Quickstart","slug":"quickstart","sourcePath":"quickstart.md","url":"/quickstart.html","section":"Getting Started","depth":0},{"title":"Installation","slug":"installation","sourcePath":"installation.md","url":"/installation.html","section":"Getting Started","depth":0},{"title":"Comparison","slug":"comparison","sourcePath":"comparison.md","url":"/comparison.html","section":"Getting Started","depth":0},{"title":"Configuration","slug":"configuration","sourcePath":"configuration.md","url":"/configuration.html","section":"Getting Started","depth":0},{"title":"Upstream Proxy","slug":"upstream-proxy","sourcePath":"upstream-proxy.md","url":"/upstream-proxy.html","section":"Getting Started","depth":1},{"title":"Configuration Reference","slug":"configuration-reference","sourcePath":"configuration-reference.md","url":"/configuration-reference.html","section":"Getting Started","depth":1},{"title":"Local Validation","slug":"local-validation","sourcePath":"local-validation.md","url":"/local-validation.html","section":"Getting Started","depth":0},{"title":"End-to-End Testing","slug":"e2e-testing","sourcePath":"e2e-testing.md","url":"/e2e-testing.html","section":"Getting Started","depth":0},{"title":"LLM Providers","slug":"providers","sourcePath":"providers.md","url":"/providers.html","section":"Features","depth":0},{"title":"Choosing a Provider","slug":"choosing-a-provider","sourcePath":"choosing-a-provider.md","url":"/choosing-a-provider.html","section":"Features","depth":1},{"title":"Anthropic OAuth (FAQ)","slug":"anthropic-oauth","sourcePath":"anthropic-oauth.md","url":"/anthropic-oauth.html","section":"Features","depth":1},{"title":"MCP Servers","slug":"mcp","sourcePath":"mcp.md","url":"/mcp.html","section":"Features","depth":0},{"title":"External Agents","slug":"external-agents","sourcePath":"external-agents.md","url":"/external-agents.html","section":"Features","depth":0},{"title":"Moltis as an ACP Agent","slug":"acp-server","sourcePath":"acp-server.md","url":"/acp-server.html","section":"Features","depth":1},{"title":"Memory","slug":"memory","sourcePath":"memory.md","url":"/memory.html","section":"Features","depth":0},{"title":"Memory Surfaces","slug":"memory-surfaces","sourcePath":"memory-surfaces.md","url":"/memory-surfaces.html","section":"Features","depth":1},{"title":"Moltis vs OpenClaw","slug":"memory-comparison","sourcePath":"memory-comparison.md","url":"/memory-comparison.html","section":"Features","depth":1},{"title":"Managed Files","slug":"managed-files","sourcePath":"managed-files.md","url":"/managed-files.html","section":"Features","depth":0},{"title":"Hooks","slug":"hooks","sourcePath":"hooks.md","url":"/hooks.html","section":"Features","depth":0},{"title":"Local LLMs","slug":"local-llm","sourcePath":"local-llm.md","url":"/local-llm.html","section":"Features","depth":0},{"title":"Sandbox","slug":"sandbox","sourcePath":"sandbox.md","url":"/sandbox.html","section":"Features","depth":0},{"title":"Trusted Network","slug":"trusted-network","sourcePath":"trusted-network.md","url":"/trusted-network.html","section":"Features","depth":1},{"title":"Voice","slug":"voice","sourcePath":"voice.md","url":"/voice.html","section":"Features","depth":0},{"title":"Remote Access","slug":"remote-access","sourcePath":"remote-access.md","url":"/remote-access.html","section":"Features","depth":0},{"title":"Desktop App","slug":"desktop-app","sourcePath":"desktop-app.md","url":"/desktop-app.html","section":"Features","depth":0},{"title":"Moltis v2 Roadmap","slug":"moltis-v2-roadmap","sourcePath":"moltis-v2-roadmap.md","url":"/moltis-v2-roadmap.html","section":"Features","depth":1},{"title":"Channels","slug":"channels","sourcePath":"channels.md","url":"/channels.html","section":"Features","depth":0},{"title":"Telegram","slug":"telegram","sourcePath":"telegram.md","url":"/telegram.html","section":"Features","depth":1},{"title":"Microsoft Teams","slug":"teams","sourcePath":"teams.md","url":"/teams.html","section":"Features","depth":1},{"title":"Discord","slug":"discord","sourcePath":"discord.md","url":"/discord.html","section":"Features","depth":1},{"title":"Slack","slug":"slack","sourcePath":"slack.md","url":"/slack.html","section":"Features","depth":1},{"title":"Matrix","slug":"matrix","sourcePath":"matrix.md","url":"/matrix.html","section":"Features","depth":1},{"title":"WhatsApp","slug":"whatsapp","sourcePath":"whatsapp.md","url":"/whatsapp.html","section":"Features","depth":1},{"title":"Nostr","slug":"nostr","sourcePath":"nostr.md","url":"/nostr.html","section":"Features","depth":1},{"title":"Signal","slug":"signal","sourcePath":"signal.md","url":"/signal.html","section":"Features","depth":1},{"title":"Telephony (Phone Calls)","slug":"channels/telephony","sourcePath":"channels/telephony.md","url":"/channels/telephony.html","section":"Features","depth":1},{"title":"Browser Automation","slug":"browser-automation","sourcePath":"browser-automation.md","url":"/browser-automation.html","section":"Features","depth":0},{"title":"Connectors","slug":"connectors","sourcePath":"connectors.md","url":"/connectors.html","section":"Features","depth":0},{"title":"Email Connectors","slug":"email-connectors","sourcePath":"email-connectors.md","url":"/email-connectors.html","section":"Features","depth":1},{"title":"CalDAV (Calendars)","slug":"caldav","sourcePath":"caldav.md","url":"/caldav.html","section":"Features","depth":0},{"title":"GraphQL API","slug":"graphql","sourcePath":"graphql.md","url":"/graphql.html","section":"Features","depth":0},{"title":"Session State","slug":"session-state","sourcePath":"session-state.md","url":"/session-state.html","section":"Features","depth":0},{"title":"Slash Commands","slug":"commands","sourcePath":"commands.md","url":"/commands.html","section":"Features","depth":0},{"title":"Modes","slug":"modes","sourcePath":"modes.md","url":"/modes.html","section":"Features","depth":0},{"title":"Session Branching","slug":"session-branching","sourcePath":"session-branching.md","url":"/session-branching.html","section":"Features","depth":0},{"title":"Checkpoints","slug":"checkpoints","sourcePath":"checkpoints.md","url":"/checkpoints.html","section":"Features","depth":0},{"title":"Compaction","slug":"compaction","sourcePath":"compaction.md","url":"/compaction.html","section":"Features","depth":0},{"title":"Filesystem Tools","slug":"tools-fs","sourcePath":"tools-fs.md","url":"/tools-fs.html","section":"Features","depth":0},{"title":"Scheduling (Cron Jobs)","slug":"scheduling","sourcePath":"scheduling.md","url":"/scheduling.html","section":"Features","depth":0},{"title":"Webhooks","slug":"webhooks","sourcePath":"webhooks.md","url":"/webhooks.html","section":"Features","depth":0},{"title":"Skill Self-Extension","slug":"skill-tools","sourcePath":"skill-tools.md","url":"/skill-tools.html","section":"Features","depth":0},{"title":"Android sessions","slug":"android","sourcePath":"android.md","url":"/android.html","section":"Features","depth":0},{"title":"Mobile PWA","slug":"mobile-pwa","sourcePath":"mobile-pwa.md","url":"/mobile-pwa.html","section":"Features","depth":0},{"title":"Native Swift Embedding (POC)","slug":"native-swift-embedding","sourcePath":"native-swift-embedding.md","url":"/native-swift-embedding.html","section":"Features","depth":0},{"title":"macOS App FFI Bridge (WIP)","slug":"macos-app-ffi-bridge","sourcePath":"macos-app-ffi-bridge.md","url":"/macos-app-ffi-bridge.html","section":"Features","depth":0},{"title":"OpenClaw Import","slug":"openclaw-import","sourcePath":"openclaw-import.md","url":"/openclaw-import.html","section":"Features","depth":0},{"title":"Multi-Node","slug":"nodes","sourcePath":"nodes.md","url":"/nodes.html","section":"Features","depth":0},{"title":"Service Management","slug":"service","sourcePath":"service.md","url":"/service.html","section":"Features","depth":0},{"title":"Authentication","slug":"authentication","sourcePath":"authentication.md","url":"/authentication.html","section":"Security","depth":0},{"title":"Encryption at Rest (Vault)","slug":"vault","sourcePath":"vault.md","url":"/vault.html","section":"Security","depth":0},{"title":"Security Architecture","slug":"security","sourcePath":"security.md","url":"/security.html","section":"Security","depth":0},{"title":"Third-Party Skills Security","slug":"skills-security","sourcePath":"skills-security.md","url":"/skills-security.html","section":"Security","depth":0},{"title":"Release Verification","slug":"release-verification","sourcePath":"release-verification.md","url":"/release-verification.html","section":"Security","depth":0},{"title":"Docker","slug":"docker","sourcePath":"docker.md","url":"/docker.html","section":"Deployment","depth":0},{"title":"Cloud Deploy","slug":"cloud-deploy","sourcePath":"cloud-deploy.md","url":"/cloud-deploy.html","section":"Deployment","depth":0},{"title":"Remote Sandboxes","slug":"sandbox-remote","sourcePath":"sandbox-remote.md","url":"/sandbox-remote.html","section":"Deployment","depth":0},{"title":"VPS Deployment","slug":"deploy-vps","sourcePath":"deploy-vps.md","url":"/deploy-vps.html","section":"Deployment","depth":0},{"title":"System Prompt","slug":"system-prompt","sourcePath":"system-prompt.md","url":"/system-prompt.html","section":"Architecture","depth":0},{"title":"Frontend","slug":"frontend","sourcePath":"frontend.md","url":"/frontend.html","section":"Architecture","depth":0},{"title":"Streaming","slug":"streaming","sourcePath":"streaming.md","url":"/streaming.html","section":"Architecture","depth":0},{"title":"SQLite Migrations","slug":"sqlite-migration","sourcePath":"sqlite-migration.md","url":"/sqlite-migration.html","section":"Architecture","depth":0},{"title":"Metrics & Tracing","slug":"metrics-and-tracing","sourcePath":"metrics-and-tracing.md","url":"/metrics-and-tracing.html","section":"Architecture","depth":0},{"title":"Instrumentation","slug":"instrumentation","sourcePath":"instrumentation.md","url":"/instrumentation.html","section":"Architecture","depth":0},{"title":"Tool Registry","slug":"tool-registry","sourcePath":"tool-registry.md","url":"/tool-registry.html","section":"Architecture","depth":0},{"title":"Tool Policy","slug":"tool-policy","sourcePath":"tool-policy.md","url":"/tool-policy.html","section":"Architecture","depth":0},{"title":"Agent Presets","slug":"agent-presets","sourcePath":"agent-presets.md","url":"/agent-presets.html","section":"Architecture","depth":0},{"title":"Session Tools","slug":"session-tools","sourcePath":"session-tools.md","url":"/session-tools.html","section":"Architecture","depth":0},{"title":"Changelog","slug":"changelog","sourcePath":"changelog.md","url":"/changelog.html","section":"Reference","depth":0}];
+
+    const navToggle = document.querySelector('.nav-toggle')
+    const scrim = document.querySelector('.mobile-scrim')
+    const sidebar = document.querySelector('.sidebar')
+    const activeSidebarLink = sidebar?.querySelector('a.active')
+    const themeButtons = Array.from(document.querySelectorAll('[data-theme-option]'))
+    const themeMedia = window.matchMedia('(prefers-color-scheme: dark)')
+
+    function applyTheme(choice) {
+      const resolved = choice === 'auto' ? (themeMedia.matches ? 'dark' : 'light') : choice
+      document.documentElement.dataset.theme = resolved
+      document.documentElement.dataset.themeChoice = choice
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#111214' : '#f7f7f5')
+      themeButtons.forEach((button) => {
+        const active = button.dataset.themeOption === choice
+        button.classList.toggle('active', active)
+        button.setAttribute('aria-pressed', String(active))
+      })
+    }
+
+    const storedTheme = localStorage.getItem('moltis-docs-theme') || 'auto'
+    applyTheme(storedTheme)
+    themeButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const choice = button.dataset.themeOption || 'auto'
+        localStorage.setItem('moltis-docs-theme', choice)
+        applyTheme(choice)
+      })
+    })
+    themeMedia.addEventListener('change', () => {
+      if ((localStorage.getItem('moltis-docs-theme') || 'auto') === 'auto') {
+        applyTheme('auto')
+      }
+    })
+
+    function closeNav() {
+      document.body.classList.remove('nav-open')
+      navToggle?.setAttribute('aria-expanded', 'false')
+    }
+
+    navToggle?.addEventListener('click', () => {
+      const open = document.body.classList.toggle('nav-open')
+      navToggle.setAttribute('aria-expanded', String(open))
+    })
+    scrim?.addEventListener('click', closeNav)
+    sidebar?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeNav))
+    if (sidebar && activeSidebarLink) {
+      const linkTop = activeSidebarLink.offsetTop
+      const targetTop = linkTop - sidebar.clientHeight / 2 + activeSidebarLink.clientHeight / 2
+      sidebar.scrollTop = Math.max(0, targetTop)
+    }
+
+    const toc = document.getElementById('page-toc')
+    const tocPanel = document.querySelector('.toc-panel')
+    const headings = Array.from(document.querySelectorAll('.content-card h2, .content-card h3'))
+    if (toc && headings.length > 1) {
+      headings.forEach((heading) => {
+        const link = document.createElement('a')
+        link.href = `#${heading.id}`
+        link.textContent = heading.textContent || ''
+        link.className = heading.tagName === 'H3' ? 'toc-h3' : 'toc-h2'
+        toc.appendChild(link)
+      })
+    } else {
+      tocPanel?.classList.add('empty')
+    }
+
+    document.querySelectorAll('pre[data-code]').forEach((pre) => {
+      const button = document.createElement('button')
+      button.className = 'copy-code'
+      button.type = 'button'
+      button.textContent = 'Copy'
+      pre.appendChild(button)
+      button.addEventListener('click', async () => {
+        const code = pre.dataset.code || ''
+        let copied = false
+
+        try {
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(code)
+            copied = true
+          }
+        } catch {
+          copied = false
+        }
+
+        if (!copied) {
+          const textarea = document.createElement('textarea')
+          textarea.value = code
+          textarea.setAttribute('readonly', '')
+          textarea.style.position = 'fixed'
+          textarea.style.left = '-9999px'
+          document.body.appendChild(textarea)
+          textarea.select()
+          copied = document.execCommand('copy')
+          textarea.remove()
+        }
+
+        button.textContent = copied ? 'Copied' : 'Failed'
+        window.setTimeout(() => { button.textContent = 'Copy' }, 1200)
+      })
+    })
+
+    const search = document.getElementById('docs-search')
+    const results = document.getElementById('search-results')
+    search?.addEventListener('input', () => {
+      const query = search.value.trim().toLowerCase()
+      if (!query || !results) {
+        results.hidden = true
+        return
+      }
+      const matches = searchPages
+        .filter((page) => `${page.title} ${page.section}`.toLowerCase().includes(query))
+        .slice(0, 8)
+
+      results.replaceChildren()
+      matches.forEach((page) => {
+        const link = document.createElement('a')
+        const section = document.createElement('span')
+        link.href = page.url
+        section.textContent = page.section
+        link.appendChild(section)
+        link.appendChild(document.createTextNode(page.title))
+        results.appendChild(link)
+      })
+      results.hidden = matches.length === 0
+    })
+  })();</script></body></html>
