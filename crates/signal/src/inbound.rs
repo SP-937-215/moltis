@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use {
     moltis_channels::{
-        ChannelEvent, ChannelEventSink, ChannelMessageKind, ChannelMessageMeta, ChannelReplyTarget,
-        ChannelType,
+        ChannelDocumentFile, ChannelEvent, ChannelEventSink, ChannelMessageKind, ChannelMessageMeta,
+        ChannelReplyTarget, ChannelType,
         commands::{help_text, is_channel_command},
         gating::{DmPolicy, GroupPolicy, MentionMode, is_allowed},
         otp::{
@@ -161,31 +161,115 @@ pub async fn handle_event(
         })
         .await;
 
+    let attachments = crate::inbound_media::parse_attachments(data_message);
+    let mut documents: Vec<ChannelDocumentFile> = Vec::new();
+    let mut attachment_notes: Vec<String> = Vec::new();
+    for attachment in &attachments {
+        let mime = crate::inbound_media::safe_media_type(attachment.content_type.as_deref());
+        let display_name = attachment
+            .filename
+            .clone()
+            .unwrap_or_else(|| "attachment".to_string());
+        match crate::inbound_media::download_attachment(
+            client,
+            &cfg,
+            &sender,
+            group_id.as_deref(),
+            attachment,
+        )
+        .await
+        {
+            Ok(data) => {
+                match crate::inbound_media::save_attachment(
+                    event_sink,
+                    &reply_to,
+                    &data,
+                    attachment,
+                    &mime,
+                )
+                .await
+                {
+                    Some(document) => {
+                        attachment_notes.push(format!(
+                            "[Document: {} ({})]",
+                            document.display_name, document.mime_type
+                        ));
+                        documents.push(document);
+                    },
+                    None => {
+                        tracing::warn!(
+                            account_id,
+                            attachment_id = %attachment.id,
+                            "failed to save Signal attachment to session media"
+                        );
+                        attachment_notes.push(format!(
+                            "[Signal attachment could not be saved: {display_name} ({mime})]"
+                        ));
+                    },
+                }
+            },
+            Err(crate::inbound_media::AttachmentDownloadError::TooLarge) => {
+                tracing::warn!(
+                    account_id,
+                    attachment_id = %attachment.id,
+                    size = ?attachment.size,
+                    "skipping oversized Signal attachment"
+                );
+                attachment_notes.push(format!(
+                    "[Signal attachment skipped: {display_name} exceeds the 20 MB limit]"
+                ));
+            },
+            Err(crate::inbound_media::AttachmentDownloadError::Failed(error)) => {
+                tracing::warn!(
+                    account_id,
+                    attachment_id = %attachment.id,
+                    %error,
+                    "failed to download Signal attachment"
+                );
+                attachment_notes.push(format!(
+                    "[Signal attachment download failed: {display_name}]"
+                ));
+            },
+        }
+    }
+
+    let body = if attachments.is_empty() {
+        text.clone()
+    } else if text.is_empty() {
+        if attachment_notes.is_empty() {
+            "[Signal attachment received but could not be read.]".to_string()
+        } else {
+            attachment_notes.join("\n")
+        }
+    } else if attachment_notes.is_empty() {
+        text.clone()
+    } else {
+        format!("{text}\n{}", attachment_notes.join("\n"))
+    };
+    let message_kind = if documents.is_empty() {
+        ChannelMessageKind::Text
+    } else {
+        ChannelMessageKind::Document
+    };
     let meta = ChannelMessageMeta {
         channel_type: ChannelType::Signal,
         sender_name,
         username: sender_uuid,
         sender_id: Some(sender.clone()),
-        message_kind: Some(ChannelMessageKind::Text),
+        message_kind: Some(message_kind),
         model: cfg.model.clone(),
         agent_id: cfg.agent_id.clone(),
         audio_filename: None,
-        documents: None,
-    };
-
-    let body = if text.is_empty() && data_message.get("attachments").is_some() {
-        "[Signal attachment received. Attachment ingestion is not enabled in this build.]"
-    } else {
-        text.as_str()
+        documents: (!documents.is_empty()).then_some(documents),
     };
     let display_body = if is_group {
         match (group_name.as_deref(), group_id.as_deref()) {
             (Some(name), _) => format!("[Signal group: {name}]\n{body}"),
             (None, Some(id)) => format!("[Signal group: {id}]\n{body}"),
-            _ => body.to_string(),
+            _ => body.clone(),
         }
     } else {
-        body.to_string()
+        body
     };
 
     event_sink

@@ -70,8 +70,14 @@ list. It is included by default.
 | `otp_cooldown_secs` | no | `300` | Cooldown after 3 failed OTP attempts |
 | `text_chunk_limit` | no | `4000` | Maximum UTF-8 bytes per outbound text chunk |
 
-## Current Limits
+## Attachments
 
-Signal support currently handles text DMs and group text messages. Outbound
-media uses the text fallback, and inbound attachments are surfaced as an
-attachment placeholder until attachment ingestion is added.
+Inbound attachments are fetched from the signal-cli daemon with the
+`getAttachment` JSON-RPC method and saved to the session's media directory, so
+the agent can read them like Telegram or WhatsApp documents. The filename is
+sanitized, the MIME type is normalized, and files over 20 MiB are skipped with
+a note in the message. The signal-cli daemon must not be started with
+`--ignore-attachments`, because `getAttachment` only returns attachments the
+daemon has already downloaded.
+
+Outbound media still uses the text fallback and does not upload files yet.

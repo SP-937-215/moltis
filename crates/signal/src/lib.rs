@@ -3,6 +3,7 @@
 pub mod client;
 pub mod config;
 pub mod inbound;
+mod inbound_media;
 pub mod outbound;
 pub mod plugin;
 pub mod sse;

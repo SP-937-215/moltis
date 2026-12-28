@@ -67,7 +67,7 @@ RUN --mount=type=cache,target=/build/target-test \
     cargo test --target-dir /build/target-test --lib \
       -p moltis-auth -p moltis-browser -p moltis-chat -p moltis-channels \
       -p moltis-client -p moltis-config -p moltis-cron -p moltis-providers \
-      -p moltis-sessions -p moltis-telegram \
+      -p moltis-sessions -p moltis-signal -p moltis-telegram \
  && cargo test --target-dir /build/target-test --lib -p moltis-gateway channel_events
 
 FROM base AS builder
