@@ -233,11 +233,9 @@ pub async fn handle_event(
                         "audio"
                     };
                     let format = audio_format(&mime);
-                    let voice_name = crate::inbound_media::build_saved_document_filename(
-                        Some("voice"),
-                        &mime,
-                        &attachment.id,
-                    );
+                    // `voice-sig-` matches the host inbox and Docling skip filters.
+                    let voice_name =
+                        crate::inbound_media::build_saved_voice_filename(&attachment.id, &format);
                     match event_sink
                         .save_channel_voice(&data, &voice_name, &reply_to)
                         .await
@@ -276,40 +274,45 @@ pub async fn handle_event(
                         ));
                     }
                 } else if mime.starts_with("image/") {
-                    match moltis_media::image_ops::optimize_for_llm(&data, None) {
-                        Ok(optimized) => {
-                            saw_image = true;
-                            media_attachments.push(ChannelAttachment {
-                                media_type: optimized.media_type,
-                                data: optimized.data,
-                            });
-                            attachment_notes.push(format!("[Image: {display_name} ({mime})]"));
-                        },
-                        Err(error) => {
+                    // Save the original so Docling and the inbox pipeline can
+                    // extract photographed documents. The model still receives
+                    // the optimized image, or the original bytes if that fails.
+                    match crate::inbound_media::save_attachment(
+                        event_sink, &reply_to, &data, attachment, &mime,
+                    )
+                    .await
+                    {
+                        Some(document) => documents.push(document),
+                        None => {
                             tracing::warn!(
                                 account_id,
                                 attachment_id = %attachment.id,
-                                %error,
-                                "failed to optimize Signal image; saving as document"
+                                "failed to save Signal image to session media"
                             );
-                            match crate::inbound_media::save_attachment(
-                                event_sink, &reply_to, &data, attachment, &mime,
-                            )
-                            .await
-                            {
-                                Some(document) => {
-                                    attachment_notes.push(format!(
-                                        "[Document: {} ({})]",
-                                        document.display_name, document.mime_type
-                                    ));
-                                    documents.push(document);
-                                },
-                                None => attachment_notes.push(format!(
-                                    "[Signal image could not be saved: {display_name} ({mime})]"
-                                )),
-                            }
+                            attachment_notes.push(format!(
+                                "[Signal image could not be saved: {display_name} ({mime})]"
+                            ));
                         },
                     }
+                    let (media_type, image_data) =
+                        match moltis_media::image_ops::optimize_for_llm(&data, None) {
+                            Ok(optimized) => (optimized.media_type, optimized.data),
+                            Err(error) => {
+                                tracing::warn!(
+                                    account_id,
+                                    attachment_id = %attachment.id,
+                                    %error,
+                                    "failed to optimize Signal image; sending original bytes"
+                                );
+                                (mime.clone(), data.clone())
+                            },
+                        };
+                    saw_image = true;
+                    media_attachments.push(ChannelAttachment {
+                        media_type,
+                        data: image_data,
+                    });
+                    attachment_notes.push(format!("[Image: {display_name} ({mime})]"));
                 } else {
                     match crate::inbound_media::save_attachment(
                         event_sink, &reply_to, &data, attachment, &mime,
@@ -1172,7 +1175,9 @@ mod tests {
                 }),
             );
             let (sink, dispatched) = run(config(&url, &["+15551112222"]), event).await;
-            assert_eq!(sink.saved_voices.lock().unwrap().len(), 1);
+            assert_eq!(sink.saved_voices.lock().unwrap().as_slice(), [
+                "voice-sig-voice-1.ogg"
+            ]);
             assert!(sink.saved.lock().unwrap().is_empty());
             assert_eq!(dispatched.len(), 1);
             assert!(dispatched[0].0.contains("hello transcript"));
@@ -1180,7 +1185,10 @@ mod tests {
                 dispatched[0].1.message_kind,
                 Some(ChannelMessageKind::Voice)
             ));
-            assert!(dispatched[0].1.audio_filename.is_some());
+            assert_eq!(
+                dispatched[0].1.audio_filename.as_deref(),
+                Some("voice-sig-voice-1.ogg")
+            );
             assert!(dispatched[0].1.documents.is_none());
         }
 
@@ -1231,14 +1239,50 @@ mod tests {
                 }),
             );
             let (sink, dispatched) = run(config(&url, &["+15551112222"]), event).await;
-            assert!(sink.saved.lock().unwrap().is_empty());
+            let saved = sink.saved.lock().unwrap();
+            assert_eq!(saved.len(), 1);
+            assert_eq!(saved[0].1, TINY_JPEG);
+            assert!(saved[0].0.contains("photo"));
+            drop(saved);
+            assert_eq!(dispatched.len(), 1);
+            assert_eq!(dispatched[0].2, 1);
+            assert_eq!(dispatched[0].1.documents.as_ref().map(Vec::len), Some(1));
+            assert_eq!(
+                dispatched[0].1.documents.as_ref().unwrap()[0].mime_type,
+                "image/jpeg"
+            );
+            assert!(matches!(
+                dispatched[0].1.message_kind,
+                Some(ChannelMessageKind::Photo)
+            ));
+            assert!(dispatched[0].0.contains("[Image: photo.jpg (image/jpeg)]"));
+        }
+
+        #[tokio::test]
+        async fn unreadable_image_is_saved_and_still_sent_to_the_model() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(b"not-a-jpeg");
+            let url = spawn_rpc_server(serde_json::json!({ "data": encoded })).await;
+            let event = dm_event(
+                "+15551112222",
+                serde_json::json!({
+                    "message": "",
+                    "attachments": [{
+                        "id": "img-bad",
+                        "contentType": "image/jpeg",
+                        "filename": "bad.jpg",
+                        "size": 10
+                    }]
+                }),
+            );
+            let (sink, dispatched) = run(config(&url, &["+15551112222"]), event).await;
+            assert_eq!(sink.saved.lock().unwrap().len(), 1);
             assert_eq!(dispatched.len(), 1);
             assert_eq!(dispatched[0].2, 1);
             assert!(matches!(
                 dispatched[0].1.message_kind,
                 Some(ChannelMessageKind::Photo)
             ));
-            assert!(dispatched[0].0.contains("[Image: photo.jpg (image/jpeg)]"));
+            assert_eq!(dispatched[0].1.documents.as_ref().map(Vec::len), Some(1));
         }
     }
 }

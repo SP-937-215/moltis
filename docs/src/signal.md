@@ -81,10 +81,13 @@ daemon has already downloaded.
   like Telegram or WhatsApp documents. Filenames are sanitized before storage
   and clipped before appearing in prompt notes; MIME types are normalized.
 - Images are optimized and sent to the model as multimodal image attachments.
-  If optimization fails, the file falls back to document handling.
-- Voice notes and other audio are saved to session media and transcribed when
-  STT is configured. Without STT, the message gets a note that transcription is
-  unavailable.
+  The original is also saved as a document so the host Docling job and inbox
+  pipeline can extract photographed documents. If optimization fails, the
+  model receives the original bytes.
+- Voice notes and other audio are saved as `voice-sig-<id>.<ext>` and
+  transcribed when STT is configured. That prefix matches the host inbox and
+  Docling skip filters, so audio is not filed as a document. Without STT, the
+  message gets a note that transcription is unavailable.
 - Files over 20 MiB are skipped with a note in the message. The limit is
   enforced while streaming the RPC response, not after buffering. At most 10
   attachments per message are processed; extras are skipped with a note.

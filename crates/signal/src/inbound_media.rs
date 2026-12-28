@@ -94,6 +94,29 @@ fn sanitize_filename(name: &str) -> String {
     sanitized.trim_start_matches('.').to_string()
 }
 
+/// Voice and audio files must start with `voice-` so the host inbox mirror
+/// and Docling job skip them. Signal voice notes are transcribed, not filed.
+pub(super) fn build_saved_voice_filename(attachment_id: &str, format: &str) -> String {
+    let id_prefix: String = sanitize_filename(attachment_id).chars().take(16).collect();
+    let ext: String = format
+        .trim()
+        .trim_start_matches('.')
+        .chars()
+        .filter(|character| character.is_ascii_alphanumeric())
+        .take(8)
+        .collect();
+    let ext = if ext.is_empty() {
+        "ogg".to_string()
+    } else {
+        ext
+    };
+    if id_prefix.is_empty() {
+        format!("voice-sig.{ext}")
+    } else {
+        format!("voice-sig-{id_prefix}.{ext}")
+    }
+}
+
 pub(super) fn build_saved_document_filename(
     file_name: Option<&str>,
     media_type: &str,
@@ -292,6 +315,17 @@ mod tests {
             safe_media_type(Some(&"a".repeat(200))),
             "application/octet-stream"
         );
+    }
+
+    #[test]
+    fn voice_filename_matches_host_skip_pattern() {
+        let filename = build_saved_voice_filename("abc/def:123", "ogg");
+        assert_eq!(filename, "voice-sig-abcdef123.ogg");
+        assert_eq!(build_saved_voice_filename("///", "m4a"), "voice-sig.m4a");
+        assert_eq!(build_saved_voice_filename("id", ".aac"), "voice-sig-id.aac");
+        assert!(filename.starts_with("voice-sig-"));
+        assert!(filename.ends_with(".ogg"));
+        assert!(!filename.contains('/'));
     }
 
     #[test]
