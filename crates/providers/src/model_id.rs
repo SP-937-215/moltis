@@ -86,14 +86,16 @@ pub(crate) fn configured_model_for_provider(model_id: &str) -> &str {
 /// Effort to send when the caller did not set one.
 ///
 /// Spark's Qwen3.8 Flash Next chat template treats a missing
-/// `reasoning_effort` as xhigh. An explicit suffix is left alone so a
-/// session override still wins.
+/// `reasoning_effort` as xhigh. Muse Glimmer 1.5 also defaults to xhigh on
+/// the server. Send medium for both unless the caller already chose a level.
+/// An explicit suffix is left alone so a session override still wins.
 #[must_use]
 pub fn implicit_reasoning_effort(model_id: &str) -> Option<moltis_agents::model::ReasoningEffort> {
     if split_reasoning_suffix(model_id).1.is_some() {
         return None;
     }
-    if capability_model_id(model_id) == "qwen3.8-flash-next" {
+    let id = capability_model_id(model_id);
+    if id == "qwen3.8-flash-next" || id.starts_with("muse-glimmer") {
         Some(moltis_agents::model::ReasoningEffort::Medium)
     } else {
         None
@@ -177,6 +179,27 @@ mod tests {
         );
         assert_eq!(implicit_reasoning_effort("gpt-4o"), None);
         assert_eq!(implicit_reasoning_effort("grok-4.7"), None);
+    }
+
+    #[test]
+    fn muse_glimmer_defaults_to_medium_unless_the_caller_set_an_effort() {
+        use moltis_agents::model::ReasoningEffort;
+        assert_eq!(
+            implicit_reasoning_effort("muse-glimmer-1.5-30b"),
+            Some(ReasoningEffort::Medium)
+        );
+        assert_eq!(
+            implicit_reasoning_effort("custom-spark-3704-home-arpa::muse-glimmer-1.5-30b"),
+            Some(ReasoningEffort::Medium)
+        );
+        assert_eq!(
+            implicit_reasoning_effort("muse-glimmer-1.5-30b@reasoning-low"),
+            None
+        );
+        assert_eq!(
+            implicit_reasoning_effort("muse-glimmer-1.0-30b"),
+            Some(ReasoningEffort::Medium)
+        );
     }
 
     #[test]

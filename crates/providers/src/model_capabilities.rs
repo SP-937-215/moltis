@@ -379,6 +379,10 @@ pub fn supports_reasoning_for_model(model_id: &str) -> bool {
     if id == "kimi-k3" || id.starts_with("kimi-k2.7-code") {
         return true;
     }
+    // Muse Glimmer 1.5 takes reasoning_effort: low, medium, high, xhigh.
+    if id.starts_with("muse-glimmer") {
+        return true;
+    }
     false
 }
 
@@ -798,6 +802,9 @@ mod tests {
         assert!(supports_reasoning_for_model("gpt-5.4-mini"));
         assert!(supports_reasoning_for_model("gpt-5"));
         assert!(supports_reasoning_for_model("gpt-5-mini"));
+        assert!(supports_reasoning_for_model("muse-glimmer-1.5-30b"));
+        assert!(supports_reasoning_for_model("custom-spark-3704-home-arpa::muse-glimmer-1.5-30b"));
+        assert!(!supports_reasoning_for_model("muse-spark-open"));
         assert!(supports_reasoning_for_model("gpt-5.2"));
         assert!(supports_reasoning_for_model("gpt-6"));
         assert!(supports_reasoning_for_model("gpt-6-luna"));
