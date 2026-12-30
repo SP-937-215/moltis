@@ -186,10 +186,15 @@ CLI: `moltis auth reset-password`, `moltis auth reset-identity`.
 
 ## Testing
 
-This host has no cargo on PATH. Enter a shell with the Rust toolchain first:
-`nix develop` (the flake devShell provides the pinned nightly, rust-analyzer,
-cmake, perl, pkg-config, Node.js and tailwindcss_4). Then run the checks below.
-`cargo` / `just` alone fail with "command not found".
+On hosts without a global Rust toolchain, `cargo` and `just` fail with
+"command not found" and `nix develop` is the fallback shell. It is not the
+pinned toolchain: `flake.nix` pins nightly `2025-11-30`, while
+`rust-toolchain.toml` pins `nightly-2026-06-20`, and the devShell has no rustup
+shim, so `cargo +nightly-2026-06-20 ...` is rejected there. The `just` recipes
+read the pin from `rust-toolchain.toml`, so `just format-check` and `just lint`
+need a host with rustup and `nightly-2026-06-20` installed. The devShell does
+provide `rust-analyzer`, `cmake`, `perl`, `pkg-config`, Node.js and
+tailwindcss_4.
 
 Minimum check before a commit in `crates/providers`:
 
@@ -199,8 +204,10 @@ cargo test -p moltis-providers --lib <test_name>             # the changed/added
 ```
 
 Do not hand-check line widths or guess at `rustfmt` output. `just format-check`
-prints the exact diff. `just lint` is the clippy gate; Woodpecker runs the
-Dockerfile `test` target before publishing, so CI is a backstop, not the check.
+prints the exact diff. `just lint` is the clippy gate. Woodpecker runs the
+Dockerfile `test` target for a fixed crate list on pushes to `main`; it does not
+run fmt or clippy, and it does not run on feature branches, so it is not a
+backstop for either.
 
 ```bash
 cargo test <test_name>               # Specific changed/added test
