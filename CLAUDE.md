@@ -186,6 +186,22 @@ CLI: `moltis auth reset-password`, `moltis auth reset-identity`.
 
 ## Testing
 
+This host has no cargo on PATH. Enter a shell with the Rust toolchain first:
+`nix develop` (the flake devShell provides the pinned nightly, rust-analyzer,
+cmake, perl, pkg-config, Node.js and tailwindcss_4). Then run the checks below.
+`cargo` / `just` alone fail with "command not found".
+
+Minimum check before a commit in `crates/providers`:
+
+```bash
+just format-check                                            # pinned nightly only, see Code Quality
+cargo test -p moltis-providers --lib <test_name>             # the changed/added tests
+```
+
+Do not hand-check line widths or guess at `rustfmt` output. `just format-check`
+prints the exact diff. `just lint` is the clippy gate; Woodpecker runs the
+Dockerfile `test` target before publishing, so CI is a backstop, not the check.
+
 ```bash
 cargo test <test_name>               # Specific changed/added test
 cargo test -- --nocapture            # With stdout
