@@ -18,6 +18,7 @@ Prerequisites:
 
 - Rust toolchain (stable)
 - `rustup` with the nightly pinned in `rust-toolchain.toml` available
+- Hosts without a global Rust toolchain can use `nix develop`, but the flake devShell pins an older nightly and does not include `just`; see `AGENTS.md` (Testing).
 - `just` task runner
 - `git-cliff` changelog generator
 - Node.js (for web UI e2e tests)
