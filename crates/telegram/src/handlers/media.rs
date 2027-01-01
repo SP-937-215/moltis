@@ -1,4 +1,9 @@
-use std::sync::Arc;
+use std::{
+    io::Write,
+    path::PathBuf,
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
 
 use {
     teloxide::{
@@ -305,11 +310,7 @@ pub(super) fn is_office_document_type(media_type: &str) -> bool {
 }
 
 pub(super) fn is_document_filename(name: &str) -> bool {
-    let ext = name
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     matches!(
         ext.as_str(),
         "pdf"
@@ -392,16 +393,100 @@ pub(super) fn extract_text_document_content(data: &[u8], media_type: &str) -> Op
 }
 
 pub(super) async fn extract_pdf_document_content(data: Vec<u8>) -> Option<String> {
-    let extracted = tokio::task::spawn_blocking(move || {
-        use std::io::Write as _;
+    extract_pdf_document_content_with(data, preview_bin()).await
+}
 
-        let mut file = tempfile::Builder::new().suffix(".pdf").tempfile().ok()?;
-        file.write_all(&data).ok()?;
-        pdf_extract::extract_text(file.path()).ok()
-    })
-    .await
-    .ok()??;
-    preview_pdf_text(&extracted)
+/// Preview a Telegram PDF in a child process.
+///
+/// `pdf-extract` panics on some statement fonts (`missing unicode map and
+/// encoding`). Release builds set `panic = "abort"`, so that panic kills the
+/// gateway before the Telegram update is acknowledged. The helper is a separate
+/// binary: its abort becomes "no preview", and Docling still extracts the file.
+pub(super) async fn extract_pdf_document_content_with(
+    data: Vec<u8>,
+    bin: Option<PathBuf>,
+) -> Option<String> {
+    let bin = bin?;
+    let mut file = tempfile::Builder::new().suffix(".pdf").tempfile().ok()?;
+    file.write_all(&data).ok()?;
+    file.flush().ok()?;
+    let path = file.path().to_owned();
+
+    let child = match tokio::process::Command::new(&bin)
+        .arg(&path)
+        .kill_on_drop(true)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+    {
+        Ok(child) => child,
+        Err(error) => {
+            warn!(%error, "telegram PDF preview helper failed to start");
+            return None;
+        },
+    };
+    let finished = tokio::time::timeout(Duration::from_secs(15), child.wait_with_output()).await;
+    let output = match finished {
+        Ok(Ok(output)) => output,
+        Ok(Err(error)) => {
+            warn!(%error, "telegram PDF preview helper failed");
+            return None;
+        },
+        Err(_) => {
+            warn!("telegram PDF preview helper timed out");
+            return None;
+        },
+    };
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stderr = stderr.trim();
+        let mut end = stderr.len().min(400);
+        while end > 0 && !stderr.is_char_boundary(end) {
+            end -= 1;
+        }
+        warn!(
+            status = %output.status,
+            path = %path.display(),
+            stderr = &stderr[..end],
+            "telegram PDF preview helper exited without text"
+        );
+        return None;
+    }
+    let text = String::from_utf8(output.stdout).ok()?;
+    preview_pdf_text(&text)
+}
+
+pub(super) fn preview_bin() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("MOLTIS_PDF_PREVIEW_BIN") {
+        let path = PathBuf::from(path);
+        if path.is_file() {
+            return Some(path);
+        }
+        warn!("MOLTIS_PDF_PREVIEW_BIN is set but is not a file");
+        return None;
+    }
+    static FOUND: OnceLock<Option<PathBuf>> = OnceLock::new();
+    FOUND
+        .get_or_init(|| {
+            let exe = std::env::current_exe().ok()?;
+            let mut dir = exe.parent()?.to_path_buf();
+            let name = format!("moltis-pdf-preview{}", std::env::consts::EXE_SUFFIX);
+            for _ in 0..4 {
+                let candidate = dir.join(&name);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+                if !dir.pop() {
+                    break;
+                }
+            }
+            static WARNED: OnceLock<()> = OnceLock::new();
+            WARNED.get_or_init(|| {
+                warn!("moltis-pdf-preview is not installed; skipping Telegram PDF text preview");
+            });
+            None
+        })
+        .clone()
 }
 
 pub(super) fn preview_pdf_text(text: &str) -> Option<String> {

@@ -15,6 +15,11 @@ assets = [
     "755",
   ],
   [
+    "target/release/moltis-pdf-preview",
+    "usr/bin/",
+    "755",
+  ],
+  [
     "../web/src/assets/**/*",
     "usr/share/moltis/web/",
     "644",
@@ -50,6 +55,7 @@ section = "net"
 [package.metadata.generate-rpm]
 assets = [
   { dest = "/usr/bin/moltis", mode = "0755", source = "target/release/moltis" },
+  { dest = "/usr/bin/moltis-pdf-preview", mode = "0755", source = "target/release/moltis-pdf-preview" },
   { dest = "/usr/share/moltis/docs/", mode = "0644", source = "docs/src/**/*" },
   { dest = "/usr/share/moltis/wasm/", mode = "0644", source = "target/wasm32-wasip2/release/moltis_wasm_calc.wasm" },
   { dest = "/usr/share/moltis/wasm/", mode = "0644", source = "target/wasm32-wasip2/release/moltis_wasm_web_fetch.wasm" },

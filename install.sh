@@ -569,10 +569,13 @@ install_from_source() {
 
     info "Building release binary..."
     cargo build --release
+    cargo build --release -p moltis-telegram --bin moltis-pdf-preview
 
     ensure_install_dir
     cp "target/release/$BINARY_NAME" "$INSTALL_DIR/$BINARY_NAME"
     chmod +x "$INSTALL_DIR/$BINARY_NAME"
+    cp "target/release/moltis-pdf-preview" "$INSTALL_DIR/moltis-pdf-preview"
+    chmod +x "$INSTALL_DIR/moltis-pdf-preview"
 
     SHARE_STAGING="$tmpdir/moltis-share"
     mkdir -p "$SHARE_STAGING/web" "$SHARE_STAGING/wasm"

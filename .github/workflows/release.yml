@@ -676,7 +676,8 @@ jobs:
           PKG_DIR="pkg-root"
           mkdir -p "$PKG_DIR/usr/bin" "$PKG_DIR/usr/share/moltis/web" "$PKG_DIR/usr/share/moltis/wasm"
           cp "target/$BUILD_TARGET/release/moltis" "$PKG_DIR/usr/bin/moltis"
-          chmod 755 "$PKG_DIR/usr/bin/moltis"
+          cp "target/$BUILD_TARGET/release/moltis-pdf-preview" "$PKG_DIR/usr/bin/moltis-pdf-preview"
+          chmod 755 "$PKG_DIR/usr/bin/moltis" "$PKG_DIR/usr/bin/moltis-pdf-preview"
           cp -R crates/web/src/assets/. "$PKG_DIR/usr/share/moltis/web/"
           cp "target/wasm32-wasip2/release/moltis_wasm_calc.wasm" "$PKG_DIR/usr/share/moltis/wasm/"
           cp "target/wasm32-wasip2/release/moltis_wasm_web_fetch.wasm" "$PKG_DIR/usr/share/moltis/wasm/"
@@ -799,7 +800,8 @@ jobs:
           APP_DIR="moltis.AppDir"
           mkdir -p "$APP_DIR/usr/bin" "$APP_DIR/usr/share/moltis/web" "$APP_DIR/usr/share/moltis/wasm"
           cp "target/$BUILD_TARGET/release/moltis" "$APP_DIR/usr/bin/moltis"
-          chmod 755 "$APP_DIR/usr/bin/moltis"
+          cp "target/$BUILD_TARGET/release/moltis-pdf-preview" "$APP_DIR/usr/bin/moltis-pdf-preview"
+          chmod 755 "$APP_DIR/usr/bin/moltis" "$APP_DIR/usr/bin/moltis-pdf-preview"
           cp -R crates/web/src/assets/. "$APP_DIR/usr/share/moltis/web/"
           cp "target/wasm32-wasip2/release/moltis_wasm_calc.wasm" "$APP_DIR/usr/share/moltis/wasm/"
           cp "target/wasm32-wasip2/release/moltis_wasm_web_fetch.wasm" "$APP_DIR/usr/share/moltis/wasm/"
@@ -1362,6 +1364,7 @@ jobs:
 
             def install
               libexec.install "moltis"
+              libexec.install "moltis-pdf-preview"
               share.install "share/moltis"
               (bin/"moltis").write_env_script libexec/"moltis", MOLTIS_SHARE_DIR: share/"moltis"
             end

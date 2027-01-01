@@ -107,11 +107,12 @@ jobs:
           PKG_DIR="moltis-package"
           mkdir -p "$PKG_DIR/share/moltis/web" "$PKG_DIR/share/moltis/wasm"
           cp "target/$BUILD_TARGET/release/moltis" "$PKG_DIR/moltis"
+          cp "target/$BUILD_TARGET/release/moltis-pdf-preview" "$PKG_DIR/moltis-pdf-preview"
           cp -R crates/web/src/assets/. "$PKG_DIR/share/moltis/web/"
           cp "target/wasm32-wasip2/release/moltis_wasm_calc.wasm" "$PKG_DIR/share/moltis/wasm/"
           cp "target/wasm32-wasip2/release/moltis_wasm_web_fetch.wasm" "$PKG_DIR/share/moltis/wasm/"
           cp "target/wasm32-wasip2/release/moltis_wasm_web_search.wasm" "$PKG_DIR/share/moltis/wasm/"
-          tar czf "moltis-${VERSION}-${BUILD_TARGET}.tar.gz" -C "$PKG_DIR" moltis share
+          tar czf "moltis-${VERSION}-${BUILD_TARGET}.tar.gz" -C "$PKG_DIR" moltis moltis-pdf-preview share
 
       - name: Sign with Sigstore and generate checksums
         if: ${{ env.RELEASE_DRY_RUN != 'true' }}
