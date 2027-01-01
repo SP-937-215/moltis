@@ -9,9 +9,9 @@ fn main() {
     let Some(path) = args.next() else {
         std::process::exit(2);
     };
-    match moltis_telegram::extract_pdf_text_at_path(std::path::Path::new(&path)) {
+    match pdf_extract::extract_text(&path) {
         Ok(text) => print!("{}", cap(&text)),
-        Err(()) => std::process::exit(1),
+        Err(_) => std::process::exit(1),
     }
 }
 

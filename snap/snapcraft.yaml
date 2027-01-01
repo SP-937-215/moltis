@@ -47,6 +47,7 @@ parts:
       MOLTIS_BUILD_FEATURES=portable ./scripts/cargo-build-moltis.sh --release
       mkdir -p "$CRAFT_PART_INSTALL/bin" "$CRAFT_PART_INSTALL/share/moltis/web" "$CRAFT_PART_INSTALL/share/moltis/wasm"
       install -m 0755 target/release/moltis "$CRAFT_PART_INSTALL/bin/moltis"
+      install -m 0755 target/release/moltis-pdf-preview "$CRAFT_PART_INSTALL/bin/moltis-pdf-preview"
       cp -R "crates/web/src/assets/." "$CRAFT_PART_INSTALL/share/moltis/web/"
       cp "target/wasm32-wasip2/release/moltis_wasm_calc.wasm" "$CRAFT_PART_INSTALL/share/moltis/wasm/"
       cp "target/wasm32-wasip2/release/moltis_wasm_web_fetch.wasm" "$CRAFT_PART_INSTALL/share/moltis/wasm/"

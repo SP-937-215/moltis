@@ -439,7 +439,9 @@ async fn document_pdf_is_inlined_into_chat_body() {
         return;
     };
     if preview_bin().is_none() {
-        eprintln!("skipping PDF fixture test because moltis-pdf-preview is not built");
+        eprintln!(
+            "skipping PDF fixture test because moltis-pdf-preview is not next to the test binary"
+        );
         return;
     }
 
@@ -779,21 +781,19 @@ fn pdf_missing_unicode_map() -> Vec<u8> {
 }
 
 #[cfg(unix)]
-fn shell_helper(script: &str) -> std::path::PathBuf {
+fn shell_helper(script: &str) -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().join("preview");
     std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).expect("write helper");
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
-    // Keep the directory alive for the process. The helper path is absolute.
-    std::mem::forget(dir);
-    path
+    (dir, path)
 }
 
 #[cfg(unix)]
 #[tokio::test]
 async fn pdf_preview_text_comes_from_the_helper_process() {
-    let bin = shell_helper("printf 'CHILD-PREVIEW'");
+    let (_dir, bin) = shell_helper("printf 'CHILD-PREVIEW'");
     let preview =
         extract_pdf_document_content_with(b"%PDF-not-a-real-document".to_vec(), Some(bin)).await;
     assert_eq!(preview.as_deref(), Some("CHILD-PREVIEW"));
@@ -802,7 +802,7 @@ async fn pdf_preview_text_comes_from_the_helper_process() {
 #[cfg(unix)]
 #[tokio::test]
 async fn pdf_preview_helper_failure_does_not_abort_the_caller() {
-    let bin = shell_helper("exit 134");
+    let (_dir, bin) = shell_helper("exit 134");
     let preview = extract_pdf_document_content_with(pdf_missing_unicode_map(), Some(bin)).await;
     assert_eq!(preview, None);
 }

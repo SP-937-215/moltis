@@ -12,9 +12,11 @@ makedepends=('cargo')
 build() {
     cd "$srcdir"
     cargo build --release --manifest-path="${startdir}/../../Cargo.toml"
+    cargo build --release --manifest-path="${startdir}/../../Cargo.toml" -p moltis-telegram --bin moltis-pdf-preview
 }
 
 package() {
     install -Dm755 "${startdir}/../../target/release/moltis" "${pkgdir}/usr/bin/moltis"
+    install -Dm755 "${startdir}/../../target/release/moltis-pdf-preview" "${pkgdir}/usr/bin/moltis-pdf-preview"
     install -Dm644 "${startdir}/../../LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE" 2>/dev/null || true
 }
