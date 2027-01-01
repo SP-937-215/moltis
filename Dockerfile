@@ -128,6 +128,7 @@ RUN groupadd -f docker && \
 
 # Copy binary and its zvec shared library from builder.
 COPY --from=builder /build/target/release/moltis /usr/local/bin/moltis
+COPY --from=builder /build/target/release/moltis-pdf-preview /usr/local/bin/moltis-pdf-preview
 COPY --from=builder /build/target/release/build/zvec-rust-sys-*/out/zvec-prebuilt/libzvec_c_api.so /usr/local/lib/
 COPY --from=builder /build/crates/web/src/assets /usr/share/moltis/web
 COPY --from=builder /build/target/wasm32-wasip2/release/moltis_wasm_calc.wasm /usr/share/moltis/wasm/

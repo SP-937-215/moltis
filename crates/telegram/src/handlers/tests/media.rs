@@ -438,6 +438,10 @@ async fn document_pdf_is_inlined_into_chat_body() {
         eprintln!("skipping PDF fixture test because cupsfilter is unavailable");
         return;
     };
+    if preview_bin().is_none() {
+        eprintln!("skipping PDF fixture test because moltis-pdf-preview is not built");
+        return;
+    }
 
     async fn combined_handler(
         method: Method,
@@ -716,4 +720,89 @@ fn a_short_pdf_is_inlined_whole() {
     let text = "Mox Bank statement\nStatement period: 1 Sep 2023 - 30 Sep 2023";
     assert_eq!(preview_pdf_text(text).as_deref(), Some(text));
     assert_eq!(preview_pdf_text("   "), None);
+}
+
+fn assemble_pdf(objects: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for obj in objects {
+        offsets.push(out.len());
+        out.extend_from_slice(obj);
+    }
+    let xref = out.len();
+    out.extend_from_slice(
+        format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes(),
+    );
+    for offset in offsets {
+        out.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            objects.len() + 1
+        )
+        .as_bytes(),
+    );
+    out
+}
+
+fn pdf_obj(number: u32, body: &str) -> Vec<u8> {
+    format!("{number} 0 obj\n{body}\nendobj\n").into_bytes()
+}
+
+fn pdf_stream(number: u32, data: &str) -> Vec<u8> {
+    format!(
+        "{number} 0 obj\n<< /Length {} >>\nstream\n{data}\nendstream\nendobj\n",
+        data.len()
+    )
+    .into_bytes()
+}
+
+/// Type1 font with a ToUnicode map that does not contain the drawn character,
+/// and no Encoding. `pdf-extract` 0.12 panics on that instead of returning an error.
+fn pdf_missing_unicode_map() -> Vec<u8> {
+    let objects = vec![
+        pdf_obj(1, "<< /Type /Catalog /Pages 2 0 R >>"),
+        pdf_obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+        pdf_obj(
+            3,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        ),
+        pdf_stream(4, "BT /F1 12 Tf (B) Tj ET"),
+        pdf_obj(
+            5,
+            "<< /Type /Font /Subtype /Type1 /BaseFont /CustomBank /ToUnicode 6 0 R /FirstChar 66 /LastChar 66 /Widths [600] >>",
+        ),
+        pdf_stream(6, "1 beginbfchar\n<41> <0041>\nendbfchar"),
+    ];
+    assemble_pdf(&objects)
+}
+
+#[cfg(unix)]
+fn shell_helper(script: &str) -> std::path::PathBuf {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("preview");
+    std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).expect("write helper");
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    // Keep the directory alive for the process. The helper path is absolute.
+    std::mem::forget(dir);
+    path
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn pdf_preview_text_comes_from_the_helper_process() {
+    let bin = shell_helper("printf 'CHILD-PREVIEW'");
+    let preview =
+        extract_pdf_document_content_with(b"%PDF-not-a-real-document".to_vec(), Some(bin)).await;
+    assert_eq!(preview.as_deref(), Some("CHILD-PREVIEW"));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn pdf_preview_helper_failure_does_not_abort_the_caller() {
+    let bin = shell_helper("exit 134");
+    let preview = extract_pdf_document_content_with(pdf_missing_unicode_map(), Some(bin)).await;
+    assert_eq!(preview, None);
 }

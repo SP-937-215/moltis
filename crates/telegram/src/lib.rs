@@ -12,6 +12,7 @@ pub mod markdown;
 pub mod observe;
 pub mod otp;
 pub mod outbound;
+mod pdf_preview;
 pub mod pending_documents;
 pub mod plugin;
 mod start_check;
@@ -21,5 +22,6 @@ pub(crate) mod topic;
 pub use {
     config::TelegramAccountConfig,
     error::{Error, Result},
+    pdf_preview::extract_pdf_text_at_path,
     plugin::TelegramPlugin,
 };

@@ -24,6 +24,10 @@ tokio             = { workspace = true }
 tokio-util        = { workspace = true }
 tracing           = { workspace = true }
 
+[[bin]]
+name = "moltis-pdf-preview"
+path = "src/bin/pdf_preview.rs"
+
 [features]
 default = []
 metrics = ["dep:moltis-metrics"]
